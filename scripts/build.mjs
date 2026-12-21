@@ -1,23 +1,18 @@
 import { createWriteStream } from "node:fs";
-import { copyFile, cp, mkdir, readFile, rm } from "node:fs/promises";
+import { copyFile, cp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import archiver from "archiver";
 import { build } from "esbuild";
+import { PACKAGE_IMAGES, validatePackageImages } from "./check-package-images.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(scriptDir, "..");
 const distDir = path.join(rootDir, "dist");
 const packagePath = path.join(rootDir, "package.zip");
 
-const images = ["icon.png", "preview.png", "community-qr.png"];
-const pngSignature = Buffer.from("89504e470d0a1a0a", "hex");
-await Promise.all(images.map(async (name) => {
-  const bytes = await readFile(path.join(rootDir, name));
-  if (!bytes.subarray(0, 8).equals(pngSignature)) {
-    throw new Error(`${name} must be a PNG file`);
-  }
-}));
+// Preserve existing artifacts when invalid source assets fail the release gate.
+await validatePackageImages(rootDir);
 
 await rm(distDir, { recursive: true, force: true });
 await rm(packagePath, { force: true });
@@ -51,7 +46,7 @@ for (const name of [
   "plugin.json",
   "README.md",
   "README.zh-CN.md",
-  ...images,
+  ...PACKAGE_IMAGES,
 ]) {
   await copyFile(path.join(rootDir, name), path.join(distDir, name));
 }
