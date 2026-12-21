@@ -1,14 +1,15 @@
 {
   "name": "siyuanmaster",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "SiYuanMaster — policy-aware SiYuan access boundary and safe write tools for trusted local agents.",
   "scripts": {
-    "generate": "node scripts/generate-capabilities.mjs && node scripts/generate-wiki-templates.mjs",
-    "check:catalog": "node scripts/check-capabilities.mjs && node scripts/check-wiki-templates.mjs",
+    "generate": "node scripts/generate-capabilities.mjs && node scripts/generate-wiki-templates.mjs && node scripts/generate-official.mjs",
+    "check:catalog": "node scripts/check-capabilities.mjs && node scripts/check-wiki-templates.mjs && node scripts/generate-official.mjs --check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests",
     "smoke:mcp": "node scripts/mcp-smoke.mjs",
+    "verify:official": "node scripts/verify-official.mjs",
     "smoke:mcp:write": "node scripts/mcp-write-smoke.mjs",
     "dev:local": "pwsh -NoProfile -File scripts/dev-local.ps1",
     "build:package": "node scripts/build.mjs",

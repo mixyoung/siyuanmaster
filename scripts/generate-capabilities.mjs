@@ -24,6 +24,9 @@ export const outPath = path.join(rootDir, "src", "generated", "capabilities.ts")
 /** Renders the TypeScript module for a parsed catalog object. */
 export function renderCatalogModule(catalog) {
   const toolNames = catalog.pluginTools.map((tool) => tool.name);
+  const actions = Object.fromEntries(catalog.pluginTools
+    .filter(tool => tool.actions)
+    .map(tool => [tool.name, tool.actions]));
   const readOnlyTools = catalog.pluginTools
     .filter((tool) => tool.readOnly)
     .map((tool) => tool.name);
@@ -57,6 +60,7 @@ export function renderCatalogModule(catalog) {
   lines.push("export const GATEWAY_NAMESPACE = " + JSON.stringify(namespaces.gateway) + ";");
   lines.push("");
   lines.push("export const TOOL_NAMES = " + JSON.stringify(toolNames) + " as const;");
+  lines.push("export const TOOL_ACTIONS = " + JSON.stringify(actions) + " as const;");
   lines.push("export const READ_ONLY_TOOLS = " + JSON.stringify(readOnlyTools) + " as const;");
   lines.push("export const CONFIRM_DEFAULT_TOOLS = " + JSON.stringify(confirmDefaultTools) + " as const;");
   lines.push("export const TOOL_CATEGORIES: Record<string, string> = " + JSON.stringify(toolCategories) + ";");
@@ -79,6 +83,7 @@ export function renderCatalogModule(catalog) {
   lines.push("");
   lines.push("export interface CatalogTool {");
   lines.push("  name: string;");
+  lines.push("  actions?: string[];");
   lines.push("  category: string;");
   lines.push("  readOnly: boolean;");
   lines.push("  confirmDefault: boolean;");

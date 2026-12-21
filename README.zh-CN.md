@@ -6,14 +6,14 @@
 |---|---|
 | **品牌** | 思源大师 / SiYuanMaster |
 | **包名** | `siyuanmaster` |
-| **版本** | `0.7.0` |
+| **版本** | `0.8.0` |
 | **技术插件 ID** | `siyuanmaster` |
 | **MCP 命名空间** | `plugin__siyuanmaster__*` |
 | **仓库** | https://github.com/mixyoung/siyuanmaster |
 
 **Breaking change（0.5.0）：** 技术插件 ID 已切换为 `siyuanmaster`。安装目录为 `data/plugins/siyuanmaster`；MCP 工具全名为 `plugin__siyuanmaster__*`。旧的 `plugin__siyuan_agent_access__*` 名称失效，外部 Agent/Skill 配置必须更新。首次加载时，若新路径无策略/审计，会**自动复制**旧 petal（`data/storage/petal/siyuan-agent-access/`）到 `data/storage/petal/siyuanmaster/`（新值始终优先、失败关闭）；**旧目录保留不删**。外部 Agent/Skill 的 MCP 命名空间仍须**手工**改为 `plugin__siyuanmaster__*`。
 
-**兼容性变更（0.6.1）：** 思源 3.8.1 已移除内核插件的 `siyuan.mcp.registerTool` 接口。思源大师现通过 `siyuan.agent.registerCapability` 注册全部 35 项受控操作，并保守声明本地读写副作用。运行时模型名保留 `plugin__siyuanmaster__` 前缀，并追加思源生成的稳定 12 位十六进制哈希；应调用 `tools/list` 返回的精确名称，不再拼接旧的无后缀名称。
+**兼容性变更（0.6.1）：** 思源 3.8.1 已移除内核插件的 `siyuan.mcp.registerTool` 接口。思源大师现通过 `siyuan.agent.registerCapability` 注册 67 项能力，并保守声明本地读写副作用。运行时模型名保留 `plugin__siyuanmaster__` 前缀，并追加思源生成的稳定 12 位十六进制哈希；应调用 `tools/list` 返回的精确名称，不再拼接旧的无后缀名称。
 
 ## 社区交流
 
@@ -38,7 +38,7 @@
 
 - 侧边栏：连接状态、安全策略与 P1 能力状态
 - GUI 配置笔记本访问、操作权限、标签策略与写入安全策略
-- 在 `/mcp` 上暴露 **35** 项 Agent capability（原 16 + 3 个 P1 + 4 个范围读取 + 3 个笔记本管理 + 9 个知识/PDF 校验能力）；模型名格式为 `plugin__siyuanmaster__<name>__<稳定哈希>`
+- 在 `/mcp` 上注册 **67** 项能力（35 个原有工具 + 31 个领域工具 + 1 个操作指南）；模型名格式为 `plugin__siyuanmaster__<name>__<稳定哈希>`
 - 有界文档树浏览（`list_document_tree`；仅元数据，不返回正文）
 - 路径查找（`resolve_document`，只读）、长文窗口（`read_note_segments`）、块编辑（`edit_block`）
 - 内核强制笔记本边界；笔记本决策下沉到全部子孙
@@ -84,7 +84,25 @@
 
 当策略要求确认时，须先获得用户同意，再带 `confirmed=true` 重试。未获真实确认时不得设置 `confirmed=true`。
 
-## 工具（35 = 原 16 + 3 个 P1 + 4 个范围读取 + 3 个笔记本管理 + 9 个知识/PDF 校验能力）
+## 组合操作
+
+原有 35 个入口中有 7 个支持按动作调用。本次另增 31 个 `official_` 领域工具及 `operation_guide`。详见 [授权及组合工作流](docs/domain-tools.zh-CN.md) 和 [逐操作、逐参数对照](docs/official-matrix.zh-CN.md)。运行时以 `get_policy.capabilities.actions`、`extensionOperations` 和实际输入定义为准。新增组合查询面向已打开、未加密且已授权的笔记本。插件权限不约束同一连接器下的其他原生工具。调用约定见随包提供的 `agent-skill/SKILL.md`。
+
+| 工具 | 常用操作 |
+|---|---|
+| `search_notes` | 默认首页同时返回原生索引相关结果和稳定分页的文档结果。可查标题、最近更新、附件名、附件索引正文、书签、分类统计、数据库、日记和历史。语义及混合搜索需单独批准可能产生的外发与费用 |
+| `read_note_segments` | 查原生大纲、章节、面包屑、文档统计、双向引用和批量原文。可查看媒体引用、附件索引、数据库字段和主列、Markdown 和 HTML 预览文本 |
+| `create_note` | 按父 ID 创建，同笔记本复制一篇文档，打开或创建当天日记 |
+| `append_note` | 追加、前置、相邻插入、向指定容器添加段落。上传提供的附件字节并校验，单文件上限 512 KiB，不自动插入链接 |
+| `edit_block` | 编辑块。文档内的顶层段落可以按精确 ID 移动或删除，需要先预演，确认后用一次性令牌执行 |
+| `read_note` | 保留分页阅读。扩展查询包括受控 SELECT、数据库渲染、媒体、分块下载、模板、历史差异、快照及同步状态 |
+| `update_note` | 保留整篇替换。扩展操作包括数据库变更、分块上传、图片生成、PDF 图片提取、模板、历史恢复、快照、同步和 Word/Markdown ZIP/SY ZIP 导出 |
+
+扩展调用指定 `documentId`、`action` 和 `params.operation`。首次变更返回预演。核对影响并获得批准后，原样附上 `previewToken` 和 `confirmed=true` 才执行。查询结果不计入目录覆盖。附件分块上传总上限 16 MiB，每块至多 512 KiB。整库操作在部分授权策略下拒绝，禁止为完成请求自动修改策略。详见 [扩展操作及验证说明](docs/official-operations.zh-CN.md)。
+
+整篇更新请将完整读取的 `contentHash` 传给 `update_note.expectedContentHash`。检索、局部预览和导出均不能代替完整范围读取。新功能按思源 3.8.12 内核核对，旧内核可能不支持。
+
+## 原有工具（35 = 原 16 + 3 个 P1 + 4 个范围读取 + 3 个笔记本管理 + 9 个知识/PDF 校验能力）
 
 全部通过 Agent capability 注册，运行时暴露为 `plugin__siyuanmaster__<name>__<稳定12位十六进制哈希>`。下列目录保留稳定裸名；完整运行时名称以 `tools/list` 为准。
 
@@ -160,7 +178,7 @@ Safe Write Transaction（`update_note`、`edit_block`）：写前快照（失败
 
 ## 思源 3.8.1 实机验证
 
-> **带时间戳的历史记录（2025-08，27 项工具目录时期）。** 以下证据采集于 `validate_pdf_conversion` 加入之前；当前构建注册 **35** 项 Agent capability，冒烟脚本已按 35 项校验。以下数字应视为历史记录——引用新的验收结论前，请在当前构建上重跑 `pnpm smoke:mcp` / `pnpm smoke:mcp:write`。
+> **带时间戳的历史记录（2025-08，27 项工具目录时期）。** 以下证据采集于 `validate_pdf_conversion` 加入之前；当前构建注册 **67** 项能力，冒烟脚本按原有目录和领域清单联合校验。以下数字应视为历史记录——引用新的验收结论前，请在当前构建上重跑 `pnpm smoke:mcp` / `pnpm smoke:mcp:write`。
 
 当时 0.6.1 在真实本机思源 3.8.1 上的验证：
 
@@ -170,7 +188,7 @@ Safe Write Transaction（`update_note`、`edit_block`）：写前快照（失败
 - 带稳定哈希的 `get_policy`、`list_accessible_notebooks` 只读冒烟成功；kernel RPC 返回 `ready=true`、`toolCount=27`；
 - 已安装 `kernel.js` 存在 Agent 注册/注销调用，不存在旧 `.mcp.registerTool(...)` 调用。
 
-当前 35 项能力的发布候选已通过仓库门禁，但尚未替换上述历史安装。本次 3.8.1 兼容性验收未执行破坏性笔记写入。此前 3.8.0-alpha.2 可弃笔记本上的 create/read/resolve/segments/edit/update/delete 全流程属于历史证据，不能替代未来单独执行的 3.8.1 写入冒烟。
+当时 35 项能力的发布候选已通过仓库门禁，但尚未替换上述历史安装。本次 3.8.1 兼容性验收未执行破坏性笔记写入。此前 3.8.0-alpha.2 可弃笔记本上的 create/read/resolve/segments/edit/update/delete 全流程属于历史证据，不能替代未来单独执行的 3.8.1 写入冒烟。
 
 ## 当前限制
 
@@ -191,7 +209,7 @@ cargo test --workspace
 
 ### MCP 发现冒烟（可选）
 
-需要本机思源已运行且设置 `SIYUAN_API_TOKEN`。仅 loopback；Token 从不打印。脚本复现思源 3.8.1 的稳定 capability 名称哈希，按 `catalog/capabilities.json` 精确校验 35 个 `plugin__siyuanmaster__*` 名称，并断言旧命名空间 `plugin__siyuan_agent_access__*` 为 0。
+需要本机思源已运行且设置 `SIYUAN_API_TOKEN`。仅 loopback；Token 从不打印。脚本复现思源 3.8.1 的稳定 capability 名称哈希，按基础工具目录和领域清单精确校验 67 个 `plugin__siyuanmaster__*` 名称，并断言旧命名空间 `plugin__siyuan_agent_access__*` 为 0。
 
 - **默认 discovery：** 零笔记写入（仅 initialize → session → tools/list + 目录精确匹配）。
 - **`--read-smoke`：** 依次调用两个只读工具 `get_policy` 与 `list_accessible_notebooks`；仅输出 `isError`、`structuredContent` 是否存在、顶层 key，以及顶层数组字段的名称与计数——绝不输出数组元素/值。这两次调用可能写入**仅元数据**审计记录。

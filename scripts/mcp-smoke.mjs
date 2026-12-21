@@ -10,7 +10,7 @@
 // - Token only from SIYUAN_API_TOKEN; never printed
 // - Fail closed on HTTP, JSON-RPC error, or result.isError
 // - Errors never include raw HTTP/SSE/JSON-RPC body text or fragments
-// - Exact catalog match for 35 SiYuan 3.8.1 Agent capability tool names;
+// - Exact catalog match for the base tools plus the plugin's versioned domains;
 //   plugin__siyuanmaster__* prefix, stable hash suffix, legacy count = 0
 //
 // Default discovery: zero note writes.
@@ -19,6 +19,7 @@
 // Script always sends Authorization: Token … (does not claim native auth is required).
 
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -26,7 +27,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const PROTOCOL_VERSION = "2025-03-26";
 const DEFAULT_MCP_URL = "http://127.0.0.1:6806/mcp";
 const DEFAULT_TIMEOUT_MS = 10_000;
-const EXPECTED_PLUGIN_TOOL_COUNT = 35;
+const BASE_TOOL_COUNT = JSON.parse(readFileSync(new URL("../catalog/capabilities.json",import.meta.url),"utf8")).pluginTools.length;
 const MAX_AGENT_CAPABILITY_TOOL_NAME_LENGTH = 64;
 const LEGACY_NAMESPACE = "plugin__siyuan_agent_access__";
 const CLIENT_INFO = {
@@ -353,9 +354,10 @@ export function validateAgainstCatalog(discoveredNames, catalog) {
   if (!Array.isArray(bare) || bare.length === 0) {
     throw new Error("catalog.pluginTools must be a non-empty array");
   }
-  if (bare.length !== EXPECTED_PLUGIN_TOOL_COUNT) {
+  const expectedCount = BASE_TOOL_COUNT + (catalog.domainToolNames?.length ?? 0);
+  if (bare.length !== expectedCount) {
     throw new Error(
-      `catalog.pluginTools.length must be ${EXPECTED_PLUGIN_TOOL_COUNT} (got ${bare.length})`,
+      `catalog.pluginTools.length must be ${expectedCount} (got ${bare.length})`,
     );
   }
   const technicalId = catalog?.product?.technicalId;
@@ -592,7 +594,14 @@ export async function mcpPost({
  */
 export async function loadCatalog(filePath = catalogPath) {
   const raw = await readFile(filePath, "utf8");
-  return JSON.parse(raw);
+  const catalog=JSON.parse(raw);
+  if(path.resolve(filePath)===catalogPath){
+    const inventory=JSON.parse(await readFile(path.join(rootDir,"catalog","official-schemas.json"),"utf8"));
+    const domains=inventory["3.9.0"].map(t=>"official_"+t.name);
+    catalog.domainToolNames=[...domains,"operation_guide"];
+    catalog.pluginTools.push(...catalog.domainToolNames.map(name=>({name})));
+  }
+  return catalog;
 }
 
 /**

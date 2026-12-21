@@ -6,14 +6,14 @@ SiYuanMaster is a native SiYuan plugin that lets trusted local AI assistants rea
 |---|---|
 | **Brand** | SiYuanMaster / 思源大师 |
 | **Package** | `siyuanmaster` |
-| **Version** | `0.7.0` |
+| **Version** | `0.8.0` |
 | **Technical plugin ID** | `siyuanmaster` |
 | **MCP namespace** | `plugin__siyuanmaster__*` |
 | **Repository** | https://github.com/mixyoung/siyuanmaster |
 
 **Breaking change (0.5.0):** The technical plugin ID is now `siyuanmaster`. Install path is `data/plugins/siyuanmaster`; MCP tools are `plugin__siyuanmaster__*`. Previous `plugin__siyuan_agent_access__*` names are gone — **update external agent/skill configs manually**. On first load, policy/audit are **auto-copied** from `data/storage/petal/siyuan-agent-access/` into `data/storage/petal/siyuanmaster/` when the new side is missing (new always wins; fail-closed). The legacy petal directory is **kept and never deleted**.
 
-**Compatibility change (0.6.1):** SiYuan 3.8.1 removed the kernel plugin `siyuan.mcp.registerTool` surface. SiYuanMaster now registers all 35 controlled operations through `siyuan.agent.registerCapability` with conservative local read/write effects. Runtime model names keep the `plugin__siyuanmaster__` prefix and add SiYuan's stable 12-hex hash suffix; discover and call the exact names returned by `tools/list` rather than synthesizing the former unsuffixed names.
+**Compatibility change (0.6.1):** SiYuan 3.8.1 removed the kernel plugin `siyuan.mcp.registerTool` surface. SiYuanMaster now registers 67 capabilities through `siyuan.agent.registerCapability` with conservative local read/write effects. Runtime model names keep the `plugin__siyuanmaster__` prefix and add SiYuan's stable 12-hex hash suffix; discover and call the exact names returned by `tools/list` rather than synthesizing the former unsuffixed names.
 
 ## Community
 
@@ -38,7 +38,7 @@ SiYuanMaster runs inside SiYuan as a desktop plugin. It registers policy-aware t
 
 - Sidebar: connection status, safety policy, and P1 capability status
 - GUI configuration for notebook access, operations, tagging, and write safety
-- **35** Agent capabilities exposed on `/mcp` (original 16 + 3 P1 + 4 scope-read + 3 notebook-management + 9 knowledge/PDF validation capabilities): model names use `plugin__siyuanmaster__<name>__<stable-hash>`
+- **67** Agent capabilities registered on `/mcp` (35 original tools, 31 domain tools and one operation guide): model names use `plugin__siyuanmaster__<name>__<stable-hash>`
 - Bounded document-tree browsing (`list_document_tree`; metadata only, never full bodies)
 - Path lookup (`resolve_document`, read-only), long-note windows (`read_note_segments`), block edit (`edit_block`)
 - Kernel-enforced notebook boundaries; notebook decisions apply to descendants
@@ -84,7 +84,19 @@ Recommended first calls:
 
 When policy requires confirmation, obtain user approval, then retry with `confirmed=true`. Never set `confirmed=true` without real approval.
 
-## Tools (35 = original 16 + 3 P1 + 4 scope-read + 3 notebook-management + 9 knowledge/PDF validation capabilities)
+## Combining tools
+
+The 35 original tools remain available. Use `operation_guide` to discover the 31 new `official_` domain tools and their exact input schemas, permission requirements and version-specific defaults. See [domain workflows](docs/domain-tools.zh-CN.md) and [the operation matrix](docs/official-matrix.zh-CN.md). Detect support through `get_policy.capabilities.actions`, `extensionOperations` and the published schemas. New indexed actions target authorized open, unencrypted notebooks.
+
+- `search_notes` combines native relevance with stable document paging. Use explicit actions for attachment text, history, bookmarks, statistics, database discovery and daily notes. Vector and hybrid retrieval require separate approval for possible external processing and charges.
+- `read_note_segments` supports native outlines, sections, breadcrumbs, batched originals, backlinks, indexed attachments, media, database fields, views and primary rows, plus bounded Markdown and HTML text exports.
+- `create_note` supports exact parent placement, same-notebook duplication and today's daily note. `append_note` supports positioned paragraph insertion and verified attachment uploads up to 512 KiB. `edit_block` uses one-time previews for moving or removing top-level paragraphs.
+
+`read_note` and `update_note` keep their defaults and add controlled SELECT, database operations, media, attachments up to 16 MiB in chunks, templates, history, repository snapshots, synchronization and managed DOCX/ZIP exports. Use an exact `documentId`, `action` and `params.operation`. Mutations require a one-time preview, approval and an unchanged request. Workspace operations are unavailable under partial notebook grants.
+
+See `agent-skill/SKILL.md` for the call sequences. Preserve `read_note.contentHash` for version-bound replacements. Partial reads do not satisfy scope coverage. Native tools remain outside the plugin policy.
+
+## Original tools (35 = original 16 + 3 P1 + 4 scope-read + 3 notebook-management + 9 knowledge/PDF validation capabilities)
 
 All tools are registered as Agent capabilities and exposed as `plugin__siyuanmaster__<name>__<stable-12-hex-hash>`. The catalog keeps the stable local names below; `tools/list` is authoritative for the full runtime name.
 
@@ -160,7 +172,7 @@ These are optional local helpers. They do not replace the TypeScript plugin path
 
 ## Verified on SiYuan 3.8.1 (local)
 
-> **Time-stamped historical record (2025-08, 27-tool catalog).** The evidence below was captured before `validate_pdf_conversion` was added; the current build registers **35** Agent capabilities and the smoke suite now validates 35 names. Treat the numbers below as historical — re-run `pnpm smoke:mcp` / `pnpm smoke:mcp:write` on the current build before citing fresh acceptance.
+> **Time-stamped historical record (2025-08, 27-tool catalog).** The evidence below was captured before `validate_pdf_conversion` was added; the current build registers **67** Agent capabilities and the smoke suite validates the combined catalog. Treat the numbers below as historical — re-run `pnpm smoke:mcp` / `pnpm smoke:mcp:write` on the current build before citing fresh acceptance.
 
 Current 0.6.1 evidence from a real local SiYuan 3.8.1 instance:
 
@@ -170,7 +182,7 @@ Current 0.6.1 evidence from a real local SiYuan 3.8.1 instance:
 - Read smoke called the stable-hash `get_policy` and `list_accessible_notebooks` capabilities successfully; kernel RPC returned `ready=true` and `toolCount=27`.
 - The installed `kernel.js` contains the Agent registration/unregistration calls and no legacy `.mcp.registerTool(...)` call.
 
-The current 35-capability release candidate is repository-tested but has not replaced that installed historical build. This 3.8.1 compatibility acceptance did not run destructive note writes. The earlier 3.8.0-alpha.2 disposable-notebook evidence covered the full create/read/resolve/segments/edit/update/delete workflow, but it is historical evidence rather than a substitute for a future 3.8.1 write smoke. This is **not** a claim of full external-project parity (Bridge / Sisyphus) or of every tool combination under every policy.
+The previous 35-capability release candidate is repository-tested but has not replaced that installed historical build. This 3.8.1 compatibility acceptance did not run destructive note writes. The earlier 3.8.0-alpha.2 disposable-notebook evidence covered the full create/read/resolve/segments/edit/update/delete workflow, but it is historical evidence rather than a substitute for a future 3.8.1 write smoke. This is **not** a claim of full external-project parity (Bridge / Sisyphus) or of every tool combination under every policy.
 
 ## Current limitations
 
@@ -191,7 +203,7 @@ cargo test --workspace
 
 ### MCP discovery smoke (optional)
 
-Requires a running local SiYuan and `SIYUAN_API_TOKEN`. Loopback only; the token is never printed. Reproduces SiYuan 3.8.1's stable capability-name hash, validates the exact 35 `plugin__siyuanmaster__*` names against `catalog/capabilities.json`, and asserts zero legacy `plugin__siyuan_agent_access__*` names.
+Requires a running local SiYuan and `SIYUAN_API_TOKEN`. Loopback only; the token is never printed. Reproduces SiYuan 3.8.1's stable capability-name hash, validates the exact 67 `plugin__siyuanmaster__*` names against both base and domain catalogs, and asserts zero legacy `plugin__siyuan_agent_access__*` names.
 
 - **Default discovery:** zero note writes (initialize → session → tools/list + catalog match only).
 - **`--read-smoke`:** sequentially calls the two read-only tools `get_policy` and `list_accessible_notebooks`; prints only `isError`, whether `structuredContent` is present, top-level keys, and top-level array field names/counts — never array elements or values. These calls may write **metadata-only audit** entries.

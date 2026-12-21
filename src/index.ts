@@ -12,6 +12,8 @@ import { FRONTEND_POLICY_TIMEOUT_MS, PolicySyncTimeoutError, PolicyTaskQueue, ty
 import type { PolicySnapshot } from "./policy-storage";
 import { POLICY_CHANGED_METHOD } from "./policy-storage";
 import { listNotebooks } from "./siyuan-api";
+import { actions,describe,domainTools,domains,stockTools } from "./official-contract";
+import { TOOL_NAMES } from "./generated/capabilities";
 import type {
   NotebookSummary,
   PluginPolicy,
@@ -81,6 +83,7 @@ class PolicySaveError extends Error {
 
 export default class SiYuanMasterPlugin extends Plugin {
   private policy = clonePolicy(DEFAULT_POLICY);
+  private hostVersion = "unknown";
   private notebooks: NotebookSummary[] = [];
   private dockElement?: HTMLElement;
   private dockEventsBound = false;
@@ -386,6 +389,7 @@ export default class SiYuanMasterPlugin extends Plugin {
 
   private async loadPolicy(task: PolicyTask): Promise<void> {
     const status = await task.wait(() => this.kernel.rpc.call.reloadPolicy()) as PolicySnapshot;
+    this.hostVersion=(status as PolicySnapshot & {officialVersion?:string})?.officialVersion??"unknown";
     if (!isPlausiblePolicy(status?.policy)) throw new Error("内核未返回有效策略");
     const snapshot = clonePolicy(normalizePolicy(status.policy));
     await task.wait(() => this.confirmKernelPolicyReloaded(snapshot, status));
@@ -799,7 +803,7 @@ export default class SiYuanMasterPlugin extends Plugin {
                 </div>
                 <div class="sym-ledger__row">
                   <span>工具总数</span>
-                  <strong>28（含原 16）</strong>
+                  <strong>${TOOL_NAMES.length+domainTools.length}（含 ${domainTools.length-1} 个领域工具）</strong>
                 </div>
                 <div class="sym-ledger__row">
                   <span>命名空间</span>
@@ -808,6 +812,35 @@ export default class SiYuanMasterPlugin extends Plugin {
               </div>
             </section>
 
+            <section class="sym-section sym-official">
+              <div class="sym-section__heading">
+                <span>+</span>
+                <div>
+                  <h3>官方操作授权</h3>
+                  <p>仅对思源大师的 official_ 领域工具生效。默认关闭扩展写入、外部调用和管理操作。勾选后仍需通过笔记本及操作权限检查，执行变更前需单独确认。</p>
+                </div>
+              </div>
+              <p>整库操作要求禁止名单为空。外部调用可能发送数据并产生费用。授权不会限制思源直接开放的原生工具。</p>
+              <div class="sym-grant-bar">
+                <input type="search" class="b3-text-field" placeholder="搜索领域或操作" aria-label="搜索官方操作" data-sym-grant-search>
+                <span data-sym-grant-count aria-live="polite">已授权 ${draft.officialActions?.length??0} 项</span>
+                <button class="b3-button b3-button--outline" data-sym-dialog-action="revoke-official">撤销全部扩展授权</button>
+              </div>
+              ${stockTools(this.hostVersion).map(tool=>{
+                const rows=actions(tool).map(action=>{
+                  const spec=describe(tool,action);
+                  if (!spec.grant) return "";
+                  const code=tool.name+"."+action;
+                  const labels=[spec.wholeWorkspace?"整库":"受控范围",spec.external?"外部调用":"",spec.preview?"需预演":"",spec.permission==="delete"?"删除":""].filter(Boolean);
+                  return `<label class="sym-grant" data-sym-grant-row>
+                    <input class="b3-switch" type="checkbox" data-sym-grant="${escapeHtml(code)}" ${draft.officialActions?.includes(code)?"checked":""}>
+                    <span><strong>${escapeHtml(spec.label)}</strong><code>${escapeHtml(code)}</code></span>
+                    <small>${labels.join(" · ")}</small>
+                  </label>`;
+                }).join("");
+                return rows?`<details><summary>${escapeHtml(domains[tool.name]!.title)} · ${escapeHtml(tool.name)}</summary>${rows}</details>`:"";
+              }).join("")}
+            </section>
             <section class="sym-section sym-section--risk">
               <div class="sym-section__heading">
                 <span>!</span>
@@ -887,8 +920,30 @@ export default class SiYuanMasterPlugin extends Plugin {
 
     renderNotebookRows();
 
+    const updateGrants = () => {
+      const inputs=Array.from(root.querySelectorAll<HTMLInputElement>("[data-sym-grant]"));
+      draft.officialActions=inputs.filter(input=>input.checked).map(input=>input.dataset.symGrant!).sort();
+      const label=root.querySelector<HTMLElement>("[data-sym-grant-count]");
+      if(label)label.textContent=`已授权 ${draft.officialActions.length} 项`;
+    };
+
     root.addEventListener("input", (event) => {
       const input = event.target as HTMLInputElement;
+      if(input.hasAttribute("data-sym-grant-search")){
+        const term=input.value.trim().toLowerCase();
+        root.querySelectorAll<HTMLDetailsElement>(".sym-official details").forEach(group=>{
+          const domain=group.querySelector("summary")?.textContent?.toLowerCase()??"";
+          let visible=0;
+          group.querySelectorAll<HTMLElement>("[data-sym-grant-row]").forEach(row=>{
+            row.hidden=!!term&&!domain.includes(term)&&!(row.textContent??"").toLowerCase().includes(term);
+            if(!row.hidden)visible++;
+          });
+          group.hidden=!visible;
+          group.open=!!term&&!!visible;
+        });
+        input.scrollIntoView({block:"center"});
+        return;
+      }
       if (input.dataset.symField === "notebook-search") {
         searchTerm = input.value.trim().toLocaleLowerCase();
         renderNotebookRows();
@@ -899,6 +954,7 @@ export default class SiYuanMasterPlugin extends Plugin {
 
     root.addEventListener("change", (event) => {
       const input = event.target as HTMLInputElement | HTMLSelectElement;
+      if(input.dataset.symGrant){updateGrants();return;}
       if (input instanceof HTMLInputElement && input.name === "sym-access-mode") {
         draft.access.mode = input.value === "denylist" ? "denylist" : "allowlist";
         draft.access.defaultDecision =
@@ -1043,6 +1099,11 @@ export default class SiYuanMasterPlugin extends Plugin {
       }
       if (action === "cancel") {
         dialog.destroy();
+        return;
+      }
+      if(action==="revoke-official"){
+        root.querySelectorAll<HTMLInputElement>("[data-sym-grant]").forEach(i=>{i.checked=false;});
+        updateGrants();
         return;
       }
       if (action === "clear-selection") {

@@ -43,11 +43,12 @@ describe("kernel IPluginLifecycle bindings", () => {
     );
   });
 
-  it("registers all 35 tools through the SiYuan 3.8.1 Agent capability API", () => {
+  it("registers the legacy tools and official domains through the Agent capability API", () => {
     expect(source).toMatch(/this\.api\.agent\.registerCapability\(/);
     expect(source).toMatch(/this\.api\.agent\.unregisterCapability\(/);
     expect(source).not.toMatch(/this\.api\.mcp\.(?:registerTool|unregisterTool)\(/);
-    expect(source.match(/await\s+this\.registerTool\(/g)).toHaveLength(34);
+    expect(source).toContain("await this.registerDomains()");
+    expect(source).toContain('this.registerTool("official_"+tool.name');
   });
 
   it("declares conservative local effects for read and write capabilities", () => {

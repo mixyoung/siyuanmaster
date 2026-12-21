@@ -92,6 +92,8 @@ export interface SafetyPolicy {
 
 export interface PluginPolicy {
   schemaVersion: 1;
+  /** Exact opt-ins for elevated official operations. No wildcard grants. */
+  officialActions?: string[];
   access: AccessPolicy;
   operations: OperationPolicy;
   tagging: TaggingPolicy;

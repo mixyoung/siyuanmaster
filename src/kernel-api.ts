@@ -37,6 +37,7 @@ export interface DocumentContext {
 export interface MarkdownExport {
   hPath: string;
   content: string;
+  format?: "source_kramdown";
 }
 
 interface CountRow {
@@ -103,6 +104,8 @@ export function normalizeDocumentTitle(title: unknown): string {
   return safeTitle;
 }
 
+export class UnsupportedKernelEndpoint extends Error {}
+
 export class KernelApiClient {
   constructor(private readonly api: kernel.ISiyuan) {}
 
@@ -115,6 +118,7 @@ export class KernelApiClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (response.status === 404) throw new UnsupportedKernelEndpoint("Kernel endpoint unavailable");
     if (!response.ok) {
       throw new Error(
         `SiYuan API failed: ${response.status} ${response.statusText}`,
@@ -253,8 +257,18 @@ export class KernelApiClient {
   }
 
   async exportMarkdown(documentId: string): Promise<MarkdownExport> {
+    const id = assertSiyuanId(documentId, "documentId");
+    // The standard export can evaluate a query or expand a database from
+    // outside the notebook. Return the stored markup for dynamic documents.
+    const embedded = await this.sql<{id:string}>(`SELECT id FROM blocks
+      WHERE root_id='${id}' AND type IN ('query_embed','av') LIMIT 1`);
+    if (embedded.length) {
+      const raw = await this.post<{id:string;kramdown:string}>("/api/block/getBlockKramdown",{id});
+      if (raw?.id !== id || typeof raw.kramdown !== "string") throw new Error("Document source unavailable");
+      return {content:raw.kramdown,hPath:"",format:"source_kramdown"};
+    }
     return this.post<MarkdownExport>("/api/export/exportMdContent", {
-      id: assertSiyuanId(documentId, "documentId"),
+      id, refMode: 2, embedMode: 0,
       yfm: false,
       addTitle: false,
     });

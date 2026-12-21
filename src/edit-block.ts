@@ -544,9 +544,11 @@ export async function performEditBlock(
     io: {
       snapshot: async () => {
         const kramdown = await io.getBlockKramdown(writeTarget.id);
+        const hash = await hashFn(kramdown);
+        if (hash !== currentHash) throw new Error("Block changed during reference checks");
         return {
           // Raw getBlockKramdown hash (compatible with includeStateHash).
-          hash: await hashFn(kramdown),
+          hash,
           updated: context.updated,
         };
       },

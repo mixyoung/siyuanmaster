@@ -54,7 +54,21 @@ export interface NotebookCreatePreview {
   policyFingerprint: string;
 }
 
-export type StructurePreview = RenamePreview | MovePreview | NotebookManagementPreview | NotebookCreatePreview;
+export interface BlockStructurePreview {
+  kind: "block_move" | "block_delete";
+  token: string;
+  expiresAt: number;
+  fingerprint: string;
+}
+
+export interface ExtensionPreview {
+  kind: "extension" | "official";
+  token: string;
+  expiresAt: number;
+  fingerprint: string;
+}
+
+export type StructurePreview = RenamePreview | MovePreview | NotebookManagementPreview | NotebookCreatePreview | BlockStructurePreview | ExtensionPreview;
 
 export function snapshotDocument(
   document: BlockRecord,

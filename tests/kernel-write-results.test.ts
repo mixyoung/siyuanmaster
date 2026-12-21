@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import type * as kernel from "siyuan/kernel";
 import { clonePolicy, computePolicyFingerprint, DEFAULT_POLICY, normalizePolicy } from "../src/config";
 import type { BlockRecord, KernelApiClient } from "../src/kernel-api";
@@ -204,6 +205,121 @@ async function fixture(clock: RuntimeClock = runtimeClock()) {
     audit: () => JSON.parse(payload) as AuditEntry[],
   };
 }
+
+describe("strict parent creation and read-version binding", () => {
+  it("checks native copy scope and version, with no path fallback after a transport failure", async () => {
+    const {plugin,client,source,handler} = await fixture();
+    await plugin.registerCreateTool();
+    const create=handler("create_note");
+    const args={action:"duplicate",notebookId:NOTEBOOK_ID,sourceDocumentId:DOCUMENT_ID,
+      expectedContentHash:createHash("sha256").update("body").digest("hex")};
+    client.exportMarkdown=vi.fn(async()=>({content:"body",hPath:"/Original"}));
+    client.post=vi.fn().mockRejectedValue(new Error("connection lost"));
+    expect((await create(args)).error?.code).toBe("confirmation_required");
+    expect((await create({...args,confirmed:true,expectedContentHash:"0".repeat(64)})).error?.code).toBe("state_changed");
+    expect(client.post).not.toHaveBeenCalled();
+    expect((await create({...args,confirmed:true})).error?.code).toBe("outcome_unknown");
+    expect(client.post).toHaveBeenCalledTimes(1);
+    expect(client.createDocument).not.toHaveBeenCalled();
+    source.box="20260101000000-another";
+    expect((await create({...args,confirmed:true})).error?.code).toBe("notebook_denied");
+  });
+
+  it("opens an existing daily note without creating or tagging it",async()=>{
+    const {plugin,client,source,handler}=await fixture();
+    await plugin.registerCreateTool();
+    client.getBlock=vi.fn(async()=>source);
+    client.post=vi.fn().mockResolvedValue({id:DOCUMENT_ID,existed:true,title:"Today",hPath:"/today"});
+    const result=await handler("create_note")({action:"daily_note",notebookId:NOTEBOOK_ID,confirmed:true});
+    expect(result.result).toMatchObject({existed:true,writeExecuted:false});
+    expect(client.post).toHaveBeenCalledTimes(1);
+    expect(client.getBlockAttrs).not.toHaveBeenCalled();
+  });
+
+  it("keeps positioned inserts non-mutating on preview, stale state or policy denial",async()=>{
+    const {plugin,client,handler}=await fixture();
+    await plugin.registerAppendTool();
+    client.exportMarkdown=vi.fn(async()=>({content:"body",hPath:"/Original"}));
+    client.post=vi.fn();
+    const append=handler("append_note");
+    const args={action:"prepend",documentId:DOCUMENT_ID,markdown:"first",
+      expectedContentHash:createHash("sha256").update("body").digest("hex")};
+    expect((await append({...args,validateOnly:true,confirmed:true})).result?.writeExecuted).toBe(false);
+    expect((await append(args)).error?.code).toBe("confirmation_required");
+    expect((await append({...args,confirmed:true,expectedContentHash:"0".repeat(64)})).error?.code).toBe("state_changed");
+    plugin.policy.operations.append="deny";
+    expect((await append({...args,confirmed:true})).error?.code).toBe("operation_denied");
+    expect(client.post).not.toHaveBeenCalled();
+    expect(client.appendMarkdown).not.toHaveBeenCalled();
+  });
+
+  const create = { notebookId: NOTEBOOK_ID, parentDocumentId: PARENT_ID,
+    title: "Chapter / Part", markdown: "original" };
+
+  it("creates once by parent ID and waits for placement without using the legacy path", async () => {
+    const { plugin, client, handler } = await fixture();
+    await plugin.registerCreateTool();
+    let created = "";
+    client.post = vi.fn(async (endpoint, body) => {
+      expect(endpoint).toBe("/api/filetree/createDocByParent");
+      expect(body).toMatchObject({ parentID: PARENT_ID, title: { format: "plain", text: create.title } });
+      expect(body).not.toHaveProperty("path");
+      created = String(body.id);
+      return {id:created};
+    }) as KernelApiClient["post"];
+    client.listExactDocumentsByIds = vi.fn().mockResolvedValueOnce([]).mockImplementation(async () => [
+      {...document(created, create.title), path: `/${PARENT_ID}/${created}.sy`},
+    ]);
+    const reply = await handler("create_note")(create);
+    expect(created).toMatch(/^\d{14}-[0-9a-z]{7}$/);
+    expect(reply.result).toMatchObject({documentId: created, placementVerified:true, parentDocumentId:PARENT_ID});
+    expect(client.post).toHaveBeenCalledTimes(1);
+    expect(client.listExactDocumentsByIds).toHaveBeenCalledTimes(2);
+    expect(client.createDocument).not.toHaveBeenCalled();
+  });
+
+  it("rejects ambiguous targeting and unauthorized parents before any create", async () => {
+    const { plugin, client, handler, parent } = await fixture();
+    await plugin.registerCreateTool();
+    client.post = vi.fn();
+    const fn = handler("create_note");
+    expect((await fn({...create,parentPath:"/other"})).error?.code).toBe("invalid_request");
+    parent.box = "20260101000000-othernb";
+    expect((await fn(create)).error?.code).toBe("notebook_denied");
+    expect(client.post).not.toHaveBeenCalled();
+    expect(client.createDocument).not.toHaveBeenCalled();
+  });
+
+  it("never falls back after an uncertain create, nor exposes a kernel error", async () => {
+    const { plugin, client, handler, audit } = await fixture();
+    await plugin.registerCreateTool();
+    client.post = vi.fn().mockRejectedValue(new Error("PRIVATE"));
+    const response = await handler("create_note")(create);
+    expect(response.error?.code).toBe("outcome_unknown");
+    expect(response.error?.message).toMatch(/documentId=\d{14}-[a-z0-9]{7}/);
+    expect(JSON.stringify([response,audit()])).not.toContain("PRIVATE");
+    expect(client.post).toHaveBeenCalledTimes(1);
+    expect(client.createDocument).not.toHaveBeenCalled();
+  });
+
+  it("rejects a prior read version even when the caller confirms; accepts the current one", async () => {
+    const { plugin, client, handler } = await fixture();
+    await plugin.registerUpdateTool();
+    const fn = handler("update_note");
+    const hash = (v:string) => createHash("sha256").update(v).digest("hex");
+    let value = "current";
+    client.exportMarkdown = vi.fn(async () => ({content:value, hPath:"/Original"}));
+    client.updateDocument = vi.fn(async (_id, body) => { value = body; });
+    const args = {documentId:DOCUMENT_ID,markdown:"replacement",confirmed:true};
+    for (const expectedContentHash of ["",null,42,"bad"]) {
+      expect((await fn({...args,expectedContentHash})).error?.code).toBe("invalid_request");
+    }
+    expect((await fn({...args,expectedContentHash:hash("old")})).error?.code).toBe("state_changed");
+    expect(client.updateDocument).not.toHaveBeenCalled();
+    expect((await fn({...args,expectedContentHash:hash("current")})).result?.verified).toBe(true);
+    expect(client.updateDocument).toHaveBeenCalledTimes(1);
+  });
+});
 
 async function structureFixture(kind: "rename" | "move", clock: RuntimeClock = runtimeClock()) {
   const setup = await fixture(clock);

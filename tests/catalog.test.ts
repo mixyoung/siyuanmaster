@@ -51,10 +51,12 @@ describe("capability catalog freshness and identity", () => {
     expect(committed).toBe(rendered);
   });
 
-  it("declares brand and technical id as siyuanmaster at 0.7.0", () => {
+  it("matches the package and plugin release versions", () => {
     expect(PRODUCT_ID).toBe("siyuanmaster");
     expect(TECHNICAL_ID).toBe("siyuanmaster");
-    expect(PRODUCT_VERSION).toBe("0.7.0");
+    for (const manifest of ["plugin.json", "package.json"]) {
+      expect(JSON.parse(readFileSync(path.join(rootDir, manifest), "utf8")).version).toBe(PRODUCT_VERSION);
+    }
     expect(PLUGIN_NAMESPACE).toBe("plugin__siyuanmaster__");
     expect(TXN_NAME).toBe("SafeWriteTxn");
   });

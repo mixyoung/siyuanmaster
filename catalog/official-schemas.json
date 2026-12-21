@@ -1,0 +1,3448 @@
+{
+  "3.8.12": [
+    {
+      "name": "asset",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "upload",
+              "create_html",
+              "unused",
+              "clean",
+              "stat"
+            ]
+          },
+          "files": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextID": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "previousID": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "attr",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "set",
+              "batch-get"
+            ]
+          },
+          "attrs": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "bazaar",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "installed",
+              "updates",
+              "readme",
+              "install",
+              "uninstall",
+              "update",
+              "update_all",
+              "enable",
+              "disable",
+              "install_local",
+              "prepare_project",
+              "project_status",
+              "restore_project",
+              "package_local"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expectedInstalledRevision": {
+            "type": "string"
+          },
+          "expectedPackageHash": {
+            "type": "string"
+          },
+          "expectedSourceRevision": {
+            "type": "string"
+          },
+          "frontend": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "desktop-window",
+              "mobile",
+              "browser-desktop",
+              "browser-mobile"
+            ]
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "packageName": {
+            "type": "string"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "packageName": {
+                  "type": "string"
+                },
+                "pkgType": {
+                  "type": "string",
+                  "enum": [
+                    "plugins",
+                    "widgets",
+                    "themes",
+                    "icons",
+                    "templates"
+                  ]
+                },
+                "repoHash": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pkgType",
+                "packageName",
+                "repoHash"
+              ]
+            }
+          },
+          "path": {
+            "type": "string"
+          },
+          "pkgType": {
+            "type": "string",
+            "enum": [
+              "plugins",
+              "widgets",
+              "themes",
+              "icons",
+              "templates"
+            ]
+          },
+          "sourceFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourcePath": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "block",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "get_kramdown",
+              "get_children",
+              "tree_stat",
+              "dom",
+              "insert",
+              "append",
+              "prepend",
+              "update",
+              "delete",
+              "move",
+              "breadcrumb",
+              "batch_get",
+              "batch_kramdown"
+            ]
+          },
+          "data": {
+            "type": "string"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "dom"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "string"
+          },
+          "lockType": {
+            "type": "boolean"
+          },
+          "nextID": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "previousID": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "bookmark",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "labels",
+              "remove",
+              "rename"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "new": {
+            "type": "string"
+          },
+          "old": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "dailynote",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "append",
+              "prepend"
+            ]
+          },
+          "data": {
+            "type": "string"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "dom"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "notebook"
+        ]
+      }
+    },
+    {
+      "name": "database",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "search",
+              "get",
+              "render",
+              "keys",
+              "key_add",
+              "key_update",
+              "key_set_template",
+              "key_remove",
+              "item_add",
+              "item_remove",
+              "item_update",
+              "view_get",
+              "view_add",
+              "view_duplicate",
+              "view_remove",
+              "view_update",
+              "view_move",
+              "view_field_move",
+              "view_visibility_set",
+              "view_filters_set",
+              "view_sorts_set",
+              "view_group_set",
+              "view_layout_set",
+              "unused",
+              "clean",
+              "items_add",
+              "items_update"
+            ]
+          },
+          "blockID": {
+            "type": "string"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "autoFillNow": {
+                "type": "boolean"
+              },
+              "dateFormat": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "full",
+                  "month-day-year",
+                  "day-month-year",
+                  "year-month-day"
+                ]
+              },
+              "desc": {
+                "type": "string"
+              },
+              "fillSpecificTime": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "includeTime": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "numberFormat": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "commas",
+                  "percent",
+                  "USD",
+                  "CNY",
+                  "EUR",
+                  "GBP",
+                  "JPY",
+                  "RUB",
+                  "INR",
+                  "KRW",
+                  "TRY",
+                  "CAD",
+                  "CHF",
+                  "THB",
+                  "AUD",
+                  "HKD",
+                  "TWD",
+                  "MOP",
+                  "SGD",
+                  "NZD",
+                  "ILS",
+                  "SKK"
+                ]
+              },
+              "optionRemove": {
+                "type": "string"
+              },
+              "optionUpdate": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "newName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "desc": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              },
+              "relation": {
+                "type": "object",
+                "properties": {
+                  "avID": {
+                    "type": "string"
+                  },
+                  "backKeyName": {
+                    "type": "string"
+                  },
+                  "isTwoWay": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "avID",
+                  "isTwoWay"
+                ]
+              },
+              "relationFilters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "renderTemplate": {
+                "type": "string"
+              },
+              "rollup": {
+                "type": "object",
+                "properties": {
+                  "keyID": {
+                    "type": "string"
+                  },
+                  "operator": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "Unique values",
+                      "Count all",
+                      "Count values",
+                      "Count unique values",
+                      "Count empty",
+                      "Count not empty",
+                      "Percent empty",
+                      "Percent not empty",
+                      "Percent unique values",
+                      "Sum",
+                      "Average",
+                      "Median",
+                      "Min",
+                      "Max",
+                      "Range",
+                      "Earliest",
+                      "Latest",
+                      "Checked",
+                      "Unchecked",
+                      "Percent checked",
+                      "Percent unchecked"
+                    ]
+                  },
+                  "relationKeyID": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "relationKeyID",
+                  "keyID",
+                  "operator"
+                ]
+              },
+              "rollupFilters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "template": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "date",
+                  "select",
+                  "mSelect",
+                  "url",
+                  "email",
+                  "phone",
+                  "location",
+                  "mAsset",
+                  "template",
+                  "created",
+                  "updated",
+                  "checkbox",
+                  "relation",
+                  "rollup",
+                  "lineNumber"
+                ]
+              }
+            }
+          },
+          "content": {
+            "type": "string"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "detached": {
+            "type": "boolean"
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "group": {
+            "type": "object"
+          },
+          "groupID": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ignoreDefaultFill": {
+            "type": "boolean"
+          },
+          "itemID": {
+            "type": "string"
+          },
+          "itemIDs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "blockID": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "detached": {
+                  "type": "boolean"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "keyID": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "keyID",
+                      "value"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "keyID": {
+            "type": "string"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "icon": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "select",
+                    "mSelect",
+                    "url",
+                    "email",
+                    "phone",
+                    "location",
+                    "mAsset",
+                    "template",
+                    "created",
+                    "updated",
+                    "checkbox",
+                    "relation",
+                    "rollup",
+                    "lineNumber"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ]
+            }
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextID": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "prev": {
+            "type": "string"
+          },
+          "previousID": {
+            "type": "string"
+          },
+          "primaryKeyName": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "removeRelationDest": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "template": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "select",
+              "mSelect",
+              "url",
+              "email",
+              "phone",
+              "location",
+              "mAsset",
+              "template",
+              "created",
+              "updated",
+              "checkbox",
+              "relation",
+              "rollup",
+              "lineNumber"
+            ]
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemID": {
+                  "type": "string"
+                },
+                "keyID": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "itemID",
+                "keyID",
+                "value"
+              ]
+            }
+          },
+          "value": {
+            "type": "object"
+          },
+          "viewID": {
+            "type": "string"
+          },
+          "viewIDs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "search",
+              "get",
+              "render",
+              "keys",
+              "key_add",
+              "key_update",
+              "key_set_template",
+              "key_remove",
+              "item_add",
+              "item_remove",
+              "item_update",
+              "view_get",
+              "view_add",
+              "view_duplicate",
+              "view_remove",
+              "view_update",
+              "view_move",
+              "view_field_move",
+              "view_visibility_set",
+              "view_filters_set",
+              "view_sorts_set",
+              "view_group_set",
+              "view_layout_set",
+              "unused",
+              "clean",
+              "items_add",
+              "items_update"
+            ]
+          },
+          "data": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "action",
+          "data"
+        ]
+      }
+    },
+    {
+      "name": "document",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "create",
+              "list",
+              "delete",
+              "rename",
+              "move",
+              "duplicate",
+              "search_docs",
+              "info"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "export",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "md",
+              "html",
+              "preview",
+              "docx",
+              "sy",
+              "md-zip",
+              "data"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "file",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "read",
+              "write",
+              "edit",
+              "delete",
+              "rename",
+              "copy",
+              "grep",
+              "find",
+              "stat"
+            ]
+          },
+          "byteOffset": {
+            "type": "integer"
+          },
+          "context": {
+            "type": "number"
+          },
+          "data": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "dst": {
+            "type": "string"
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "newText": {
+                  "type": "string"
+                },
+                "oldText": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "oldText",
+                "newText"
+              ]
+            }
+          },
+          "expectedRevision": {
+            "type": "string"
+          },
+          "ifAbsent": {
+            "type": "boolean"
+          },
+          "include": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "lineLimit": {
+            "type": "integer"
+          },
+          "new": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "old": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "withMetadata": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "history",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "search",
+              "get",
+              "rollback",
+              "clear"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "type": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "http_request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "post",
+              "put",
+              "delete",
+              "patch"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "object"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "image",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "analyze",
+              "generate"
+            ]
+          },
+          "assetPath": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "low",
+              "high"
+            ]
+          },
+          "documentID": {
+            "type": "string"
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ]
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "documentID"
+        ]
+      }
+    },
+    {
+      "name": "import",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "md",
+              "sy",
+              "data"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "targetPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "inbox",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "get",
+              "convert"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "remove_after": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "notebook",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "open",
+              "close",
+              "create",
+              "rename",
+              "remove",
+              "set_icon",
+              "random_icon"
+            ]
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "outline",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "pdf",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "preview",
+              "extract"
+            ]
+          },
+          "documentID": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "object": {
+                  "type": "integer"
+                },
+                "page": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "page",
+                "object"
+              ]
+            }
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "object": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "path": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "documentID",
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "ref",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "backlinks",
+              "mentions",
+              "refresh"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "sort": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "repo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "create",
+              "tag",
+              "untag",
+              "checkout",
+              "diff",
+              "search",
+              "purge",
+              "file_get",
+              "file_rollback",
+              "file_open",
+              "file_export"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "left": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "right": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "search",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "fulltext",
+              "semantic",
+              "asset",
+              "getasset"
+            ]
+          },
+          "ext": {
+            "type": "string"
+          },
+          "groupBy": {
+            "type": "number"
+          },
+          "method": {
+            "type": "number"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "orderBy": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "skill",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "load",
+              "save",
+              "install",
+              "remove",
+              "rename",
+              "list"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "new_name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "builtin"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "sql",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "query",
+              "schema"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "stmt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "sync",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "perform",
+              "upload",
+              "download",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "system",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "version",
+              "current_time",
+              "workspace"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "tag",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "rename",
+              "remove"
+            ]
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "new": {
+            "type": "string"
+          },
+          "old": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "template",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "search",
+              "get",
+              "remove",
+              "render",
+              "save_as",
+              "create"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "unzip",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destPath": {
+            "type": "string"
+          },
+          "zipPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "zipPath",
+          "destPath"
+        ]
+      }
+    },
+    {
+      "name": "web_fetch",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "text"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "web_search",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "workspace",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "info"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  ],
+  "3.9.0": [
+    {
+      "name": "asset",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "upload",
+              "create_html",
+              "unused",
+              "clean",
+              "stat"
+            ]
+          },
+          "files": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextID": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "previousID": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "attr",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "set",
+              "batch-get"
+            ]
+          },
+          "attrs": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "bazaar",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "installed",
+              "updates",
+              "readme",
+              "install",
+              "uninstall",
+              "update",
+              "update_all",
+              "enable",
+              "disable",
+              "install_local",
+              "prepare_project",
+              "project_status",
+              "restore_project",
+              "package_local"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expectedInstalledRevision": {
+            "type": "string"
+          },
+          "expectedPackageHash": {
+            "type": "string"
+          },
+          "expectedSourceRevision": {
+            "type": "string"
+          },
+          "frontend": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "desktop-window",
+              "mobile",
+              "browser-desktop",
+              "browser-mobile"
+            ]
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "packageName": {
+            "type": "string"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "packageName": {
+                  "type": "string"
+                },
+                "pkgType": {
+                  "type": "string",
+                  "enum": [
+                    "plugins",
+                    "widgets",
+                    "themes",
+                    "icons",
+                    "templates"
+                  ]
+                },
+                "repoHash": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pkgType",
+                "packageName",
+                "repoHash"
+              ]
+            }
+          },
+          "path": {
+            "type": "string"
+          },
+          "pkgType": {
+            "type": "string",
+            "enum": [
+              "plugins",
+              "widgets",
+              "themes",
+              "icons",
+              "templates"
+            ]
+          },
+          "sourceFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourcePath": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "block",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "get_kramdown",
+              "get_children",
+              "tree_stat",
+              "dom",
+              "insert",
+              "append",
+              "prepend",
+              "update",
+              "delete",
+              "move",
+              "breadcrumb",
+              "batch_get",
+              "batch_kramdown"
+            ]
+          },
+          "data": {
+            "type": "string"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "dom"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "string"
+          },
+          "lockType": {
+            "type": "boolean"
+          },
+          "nextID": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "previousID": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "bookmark",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "labels",
+              "remove",
+              "rename"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "new": {
+            "type": "string"
+          },
+          "old": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "dailynote",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "append",
+              "prepend"
+            ]
+          },
+          "data": {
+            "type": "string"
+          },
+          "dataType": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "dom"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "notebook"
+        ]
+      }
+    },
+    {
+      "name": "database",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "search",
+              "get",
+              "render",
+              "keys",
+              "key_add",
+              "key_update",
+              "key_set_template",
+              "key_remove",
+              "item_add",
+              "item_remove",
+              "item_update",
+              "view_get",
+              "view_add",
+              "view_duplicate",
+              "view_remove",
+              "view_update",
+              "view_move",
+              "view_field_move",
+              "view_visibility_set",
+              "view_filters_set",
+              "view_sorts_set",
+              "view_group_set",
+              "view_layout_set",
+              "unused",
+              "clean",
+              "items_add",
+              "items_update",
+              "sub_items_set",
+              "sub_items_display_set",
+              "items_reparent"
+            ]
+          },
+          "blockID": {
+            "type": "string"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "autoFillNow": {
+                "type": "boolean"
+              },
+              "dateFormat": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "full",
+                  "month-day-year",
+                  "day-month-year",
+                  "year-month-day"
+                ]
+              },
+              "desc": {
+                "type": "string"
+              },
+              "fillSpecificTime": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "includeTime": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "numberFormat": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "commas",
+                  "percent",
+                  "USD",
+                  "CNY",
+                  "EUR",
+                  "GBP",
+                  "JPY",
+                  "RUB",
+                  "INR",
+                  "KRW",
+                  "TRY",
+                  "CAD",
+                  "CHF",
+                  "THB",
+                  "AUD",
+                  "HKD",
+                  "TWD",
+                  "MOP",
+                  "SGD",
+                  "NZD",
+                  "ILS",
+                  "SKK"
+                ]
+              },
+              "optionRemove": {
+                "type": "string"
+              },
+              "optionUpdate": {
+                "type": "object",
+                "properties": {
+                  "color": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "newName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "color": {
+                      "type": "string"
+                    },
+                    "desc": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              },
+              "relation": {
+                "type": "object",
+                "properties": {
+                  "avID": {
+                    "type": "string"
+                  },
+                  "backKeyName": {
+                    "type": "string"
+                  },
+                  "isTwoWay": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "avID",
+                  "isTwoWay"
+                ]
+              },
+              "relationFilters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "renderTemplate": {
+                "type": "string"
+              },
+              "rollup": {
+                "type": "object",
+                "properties": {
+                  "keyID": {
+                    "type": "string"
+                  },
+                  "operator": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "Unique values",
+                      "Count all",
+                      "Count values",
+                      "Count unique values",
+                      "Count empty",
+                      "Count not empty",
+                      "Percent empty",
+                      "Percent not empty",
+                      "Percent unique values",
+                      "Sum",
+                      "Average",
+                      "Median",
+                      "Min",
+                      "Max",
+                      "Range",
+                      "Earliest",
+                      "Latest",
+                      "Checked",
+                      "Unchecked",
+                      "Percent checked",
+                      "Percent unchecked"
+                    ]
+                  },
+                  "relationKeyID": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "relationKeyID",
+                  "keyID",
+                  "operator"
+                ]
+              },
+              "rollupFilters": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "template": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "date",
+                  "select",
+                  "mSelect",
+                  "url",
+                  "email",
+                  "phone",
+                  "location",
+                  "mAsset",
+                  "template",
+                  "created",
+                  "updated",
+                  "checkbox",
+                  "relation",
+                  "rollup",
+                  "lineNumber"
+                ]
+              }
+            }
+          },
+          "content": {
+            "type": "string"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "detached": {
+            "type": "boolean"
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "group": {
+            "type": "object"
+          },
+          "groupID": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ignoreDefaultFill": {
+            "type": "boolean"
+          },
+          "itemID": {
+            "type": "string"
+          },
+          "itemIDs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "blockID": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                },
+                "detached": {
+                  "type": "boolean"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "keyID": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "keyID",
+                      "value"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "keyID": {
+            "type": "string"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "icon": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "select",
+                    "mSelect",
+                    "url",
+                    "email",
+                    "phone",
+                    "location",
+                    "mAsset",
+                    "template",
+                    "created",
+                    "updated",
+                    "checkbox",
+                    "relation",
+                    "rollup",
+                    "lineNumber"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ]
+            }
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nested": {
+            "type": "object",
+            "properties": {
+              "childPaging": {
+                "type": "object"
+              },
+              "expandedIDs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "groupExpandedIDs": {
+                "type": "object"
+              }
+            }
+          },
+          "nextID": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "parentItemID": {
+            "type": "string"
+          },
+          "prev": {
+            "type": "string"
+          },
+          "previousID": {
+            "type": "string"
+          },
+          "primaryKeyName": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "removeRelationDest": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "subItemsDisplay": {
+            "type": "string",
+            "enum": [
+              "flat",
+              "nested"
+            ]
+          },
+          "subItemsEnabled": {
+            "type": "boolean"
+          },
+          "template": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "select",
+              "mSelect",
+              "url",
+              "email",
+              "phone",
+              "location",
+              "mAsset",
+              "template",
+              "created",
+              "updated",
+              "checkbox",
+              "relation",
+              "rollup",
+              "lineNumber"
+            ]
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemID": {
+                  "type": "string"
+                },
+                "keyID": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "itemID",
+                "keyID",
+                "value"
+              ]
+            }
+          },
+          "value": {
+            "type": "object"
+          },
+          "viewID": {
+            "type": "string"
+          },
+          "viewIDs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "search",
+              "get",
+              "render",
+              "keys",
+              "key_add",
+              "key_update",
+              "key_set_template",
+              "key_remove",
+              "item_add",
+              "item_remove",
+              "item_update",
+              "view_get",
+              "view_add",
+              "view_duplicate",
+              "view_remove",
+              "view_update",
+              "view_move",
+              "view_field_move",
+              "view_visibility_set",
+              "view_filters_set",
+              "view_sorts_set",
+              "view_group_set",
+              "view_layout_set",
+              "unused",
+              "clean",
+              "items_add",
+              "items_update",
+              "sub_items_set",
+              "sub_items_display_set",
+              "items_reparent"
+            ]
+          },
+          "data": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "action",
+          "data"
+        ]
+      }
+    },
+    {
+      "name": "document",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "create",
+              "list",
+              "delete",
+              "rename",
+              "move",
+              "duplicate",
+              "search_docs",
+              "info"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "markdown": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "export",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "md",
+              "html",
+              "preview",
+              "docx",
+              "sy",
+              "md-zip",
+              "data"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "file",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "read",
+              "write",
+              "edit",
+              "delete",
+              "rename",
+              "copy",
+              "grep",
+              "find",
+              "stat"
+            ]
+          },
+          "byteOffset": {
+            "type": "integer"
+          },
+          "context": {
+            "type": "number"
+          },
+          "data": {
+            "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "dst": {
+            "type": "string"
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "newText": {
+                  "type": "string"
+                },
+                "oldText": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "oldText",
+                "newText"
+              ]
+            }
+          },
+          "expectedRevision": {
+            "type": "string"
+          },
+          "ifAbsent": {
+            "type": "boolean"
+          },
+          "include": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "lineLimit": {
+            "type": "integer"
+          },
+          "new": {
+            "type": "string"
+          },
+          "offset": {
+            "type": "number"
+          },
+          "old": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "withMetadata": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "history",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "search",
+              "get",
+              "rollback",
+              "clear"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "type": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "http_request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "post",
+              "put",
+              "delete",
+              "patch"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "object"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "image",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "analyze",
+              "generate"
+            ]
+          },
+          "assetPath": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "low",
+              "high"
+            ]
+          },
+          "documentID": {
+            "type": "string"
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ]
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "documentID"
+        ]
+      }
+    },
+    {
+      "name": "import",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "md",
+              "sy",
+              "data"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "targetPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "inbox",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "get",
+              "convert"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "ids": {
+            "type": "string"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "parentID": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "remove_after": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "notebook",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "open",
+              "close",
+              "create",
+              "rename",
+              "remove",
+              "set_icon",
+              "random_icon"
+            ]
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "outline",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "pdf",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "preview",
+              "extract"
+            ]
+          },
+          "documentID": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "object": {
+                  "type": "integer"
+                },
+                "page": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "page",
+                "object"
+              ]
+            }
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "object": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "path": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "documentID",
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "ref",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "backlinks",
+              "mentions",
+              "refresh"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "sort": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "repo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "create",
+              "tag",
+              "untag",
+              "checkout",
+              "diff",
+              "search",
+              "purge",
+              "file_get",
+              "file_rollback",
+              "file_open",
+              "file_export"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "left": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number"
+          },
+          "right": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "search",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "fulltext",
+              "semantic",
+              "asset",
+              "getasset"
+            ]
+          },
+          "ext": {
+            "type": "string"
+          },
+          "groupBy": {
+            "type": "number"
+          },
+          "method": {
+            "type": "number"
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "orderBy": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "path": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "skill",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "load",
+              "save",
+              "install",
+              "remove",
+              "rename",
+              "list",
+              "status",
+              "check-update"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "new_name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "builtin"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "sql",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "query",
+              "schema"
+            ]
+          },
+          "notebook": {
+            "type": "string"
+          },
+          "stmt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "sync",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "perform",
+              "upload",
+              "download",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "system",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "version",
+              "current_time",
+              "workspace"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "tag",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "rename",
+              "remove"
+            ]
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "new": {
+            "type": "string"
+          },
+          "old": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "template",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "search",
+              "get",
+              "remove",
+              "render",
+              "save_as",
+              "create"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyword": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    {
+      "name": "unzip",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destPath": {
+            "type": "string"
+          },
+          "zipPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "zipPath",
+          "destPath"
+        ]
+      }
+    },
+    {
+      "name": "web_fetch",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "text"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "web_search",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "workspace",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "info"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  ]
+}

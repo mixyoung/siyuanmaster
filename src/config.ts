@@ -9,11 +9,13 @@ import type {
   TaggingMode,
 } from "./types";
 import { computeContentHash } from "./write-transaction";
+import { approvedKeys } from "./official-contract";
 
 export const POLICY_STORAGE_KEY = "policy.json";
 
 export const DEFAULT_POLICY: PluginPolicy = {
   schemaVersion: 1,
+  officialActions: [],
   access: {
     mode: "allowlist",
     selectedNotebookIds: [],
@@ -195,6 +197,7 @@ export function normalizePolicy(value: unknown): PluginPolicy {
 
   return {
     schemaVersion: 1,
+    officialActions: approvedKeys(source.officialActions),
     access: {
       mode: enumOr(
         access.mode,

@@ -395,18 +395,18 @@ describe("mcp-smoke catalog set validation", () => {
     ).toThrow(/pluginTools\.length must be 35/);
   });
 
-  it("loads real catalog/capabilities.json with exactly 35 plugin tools", async () => {
+  it("loads the complete plugin catalog with all 31 official domains and operation guide", async () => {
     const catalog = await loadCatalog(catalogPath);
-    expect(catalog.pluginTools).toHaveLength(35);
+    expect(catalog.pluginTools).toHaveLength(67);
     expect(catalog.namespaces.plugin).toBe(PLUGIN_NS);
     const discovered = catalog.pluginTools.map(
       (t: { name: string }) =>
         buildAgentCapabilityToolName(catalog.product.technicalId, t.name),
     );
-    expect(discovered).toHaveLength(35);
+    expect(discovered).toHaveLength(67);
     const v = validateAgainstCatalog(discovered, catalog);
-    expect(v.expectedCount).toBe(35);
-    expect(v.actualCount).toBe(35);
+    expect(v.expectedCount).toBe(67);
+    expect(v.actualCount).toBe(67);
     expect(() => assertCatalogMatch(v)).not.toThrow();
   });
 

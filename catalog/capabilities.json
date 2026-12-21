@@ -7,7 +7,7 @@
       "default": "SiYuanMaster",
       "zh-CN": "思源大师"
     },
-    "version": "0.7.0",
+    "version": "0.8.0",
     "minAppVersion": "3.8.1"
   },
   "namespaces": {
@@ -53,12 +53,14 @@
     },
     {
       "name": "search_notes",
+      "actions": ["notes", "search_docs", "recent", "fulltext", "semantic", "hybrid", "assets", "asset_content", "bookmarks", "statistics", "databases", "daily_note", "history"],
       "category": "search",
       "readOnly": true,
       "confirmDefault": false
     },
     {
       "name": "read_note",
+      "actions": ["read", "query", "database", "attachment", "image", "pdf", "template", "history", "snapshot", "sync"],
       "category": "read",
       "readOnly": true,
       "confirmDefault": false
@@ -71,6 +73,7 @@
     },
     {
       "name": "read_note_segments",
+      "actions": ["window", "overview", "children", "batch_get", "batch_kramdown", "backlinks", "outgoing", "section", "breadcrumb", "tree_stat", "outline", "get", "dom", "asset_text", "media", "export_md", "export_html", "database_fields", "database_views", "database_rows"],
       "category": "read",
       "readOnly": true,
       "confirmDefault": false
@@ -155,24 +158,28 @@
     },
     {
       "name": "create_note",
+      "actions": ["create", "duplicate", "daily_note"],
       "category": "write",
       "readOnly": false,
       "confirmDefault": false
     },
     {
       "name": "append_note",
+      "actions": ["append", "prepend", "insert_before", "insert_after", "append_child", "upload_asset"],
       "category": "write",
       "readOnly": false,
       "confirmDefault": false
     },
     {
       "name": "update_note",
+      "actions": ["update", "database", "attachment", "image", "pdf", "template", "history", "snapshot", "sync", "export_file"],
       "category": "write",
       "readOnly": false,
       "confirmDefault": true
     },
     {
       "name": "edit_block",
+      "actions": ["update", "move", "delete"],
       "category": "block",
       "readOnly": false,
       "confirmDefault": true
@@ -326,6 +333,6 @@
   "compatibility": {
     "originalToolCount": 16,
     "technicalIdPolicy": "siyuanmaster-with-storage-migration",
-    "note": "0.7.0 registers 35 controlled Agent capabilities through siyuan.agent.registerCapability. Runtime names include a stable hash suffix. All authorized notes form the knowledge base. Scope completion requires page acknowledgement, full-export hash verification and persisted coverage. Legacy v1 coverage requires renewed delivery confirmation. Existing policies and legacy petal storage are preserved; unreadable data is never treated as confirmed absence."
+    "note": "0.8.0 registers 35 base capabilities, 31 versioned domain tools and an operation guide through siyuan.agent.registerCapability. Runtime names include a stable hash suffix. All authorized notes form the knowledge base. Scope completion requires page acknowledgement, full-export hash verification and persisted coverage. Legacy v1 coverage requires renewed delivery confirmation. Existing policies and legacy petal storage are preserved; unreadable data is never treated as confirmed absence."
   }
 }

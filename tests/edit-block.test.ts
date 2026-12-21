@@ -24,7 +24,9 @@ function nodeSha256Hex(content: string): string {
 }
 
 function basePolicy(
-  overrides: Partial<EditBlockPolicySlice> = {},
+  overrides: Partial<Omit<EditBlockPolicySlice, "safety">> & {
+    safety?: Partial<EditBlockPolicySlice["safety"]>;
+  } = {},
   allowedNotebooks: string[] = [NOTEBOOK_ID],
 ): EditBlockPolicySlice {
   const allowed = new Set(allowedNotebooks);
@@ -326,6 +328,18 @@ describe("normalizeEditBlockReadback", () => {
   });
 });
 
+it("stops if the preflight version changed while references were being resolved", async () => {
+  const io = mockIo({
+    getBlockKramdown: vi.fn().mockResolvedValueOnce(KRAMDOWN).mockResolvedValue("concurrent edit"),
+    runWriteTransaction,
+  });
+  await expect(performEditBlock({
+    blockId: BLOCK_ID, markdown: REPLACEMENT, expectedHash: nodeSha256Hex(KRAMDOWN),
+    confirmed: true, validateOnly: false,
+  }, context, basePolicy(), io)).rejects.toMatchObject({code:"state_changed"});
+  expect(io.updateBlockMarkdown).not.toHaveBeenCalled();
+});
+
 describe("performEditBlock validateOnly", () => {
   it("never writes when validateOnly=true even if update=allow and confirmed=true", async () => {
     const expectedHash = nodeSha256Hex(KRAMDOWN);
@@ -544,14 +558,7 @@ describe("performEditBlock write path", () => {
 
   it("requires confirmation when policy demands it", async () => {
     const expectedHash = nodeSha256Hex(KRAMDOWN);
-    const io = mockIo({
-      runWriteTransaction: vi.fn(async () => ({
-        state: "awaiting_confirmation",
-        record: { id: "txn-await" },
-        notice: "need confirm",
-        error: undefined,
-      })),
-    });
+    const io = mockIo({ runWriteTransaction: vi.fn(runWriteTransaction) });
     await expect(
       performEditBlock(
         {
@@ -926,10 +933,7 @@ describe("performEditBlock access boundary over reference sources", () => {
       basePolicy(),
       mockIo({ refs: crossNotebookRefs }),
     );
-    expect(result.mode).toBe("validated");
-    if (result.mode !== "validated") {
-      return;
-    }
+    expect(result).toMatchObject({ mode: "validated" });
     expect(result.referencingCount).toBe(2);
     expect(result.hiddenReferencingCount).toBe(1);
     expect(result.referencing).toHaveLength(1);
@@ -962,7 +966,7 @@ describe("performEditBlock access boundary over reference sources", () => {
         ...mockIo({ refs: crossNotebookRefs }),
       },
     );
-    expect(result.verified).toBe(true);
+    expect(result).toMatchObject({ verified:true });
     expect(result.hiddenReferencingCount).toBe(1);
     expect(result.referencing).toHaveLength(1);
     expect(JSON.stringify(result)).not.toContain("SECRET forbidden-notebook");
@@ -1012,10 +1016,7 @@ describe("performEditBlock access boundary over reference sources", () => {
       basePolicy({}, [NOTEBOOK_ID, OTHER_NOTEBOOK_ID]),
       mockIo({ refs: crossNotebookRefs }),
     );
-    expect(result.mode).toBe("validated");
-    if (result.mode !== "validated") {
-      return;
-    }
+    expect(result).toMatchObject({ mode: "validated" });
     expect(result.referencingCount).toBe(2);
     expect(result.hiddenReferencingCount).toBe(0);
     expect(result.referencing).toHaveLength(2);
@@ -1054,10 +1055,7 @@ describe("performEditBlock reference-fetch truncation", () => {
       basePolicy(),
       truncatedIo(),
     );
-    expect(result.mode).toBe("validated");
-    if (result.mode !== "validated") {
-      return;
-    }
+    expect(result).toMatchObject({ mode: "validated" });
     expect(result.referencingCount).toBe(1);
     expect(result.referencingTruncated).toBe(true);
     expect(result.referencing).toHaveLength(1);
@@ -1076,6 +1074,7 @@ describe("performEditBlock reference-fetch truncation", () => {
       basePolicy({ safety: { referenceProtection: "deny" } }),
       truncatedIo(),
     ).catch((err: EditBlockError) => err);
+    if (!(error instanceof EditBlockError)) throw new Error("Expected a policy error");
     expect(error.code).toBe("operation_denied");
     expect(error.message).toMatch(/more than 1 block/);
   });
@@ -1113,6 +1112,7 @@ describe("performEditBlock uncertain-outcome error semantics", () => {
       basePolicy(),
       txnResultIo("unknown", "outcome_unknown"),
     ).catch((err: EditBlockError) => err);
+    if (!(error instanceof EditBlockError)) throw new Error("Expected an uncertain outcome");
     expect(error.code).toBe("outcome_unknown");
     expect(error.message).toContain("txn-uncertain-1");
     expect(error.message).toContain(BLOCK_ID);
@@ -1132,6 +1132,7 @@ describe("performEditBlock uncertain-outcome error semantics", () => {
       basePolicy(),
       txnResultIo("failed", "readback_mismatch"),
     ).catch((err: EditBlockError) => err);
+    if (!(error instanceof EditBlockError)) throw new Error("Expected verification failure");
     expect(error.code).toBe("verification_failed");
     expect(error.message).toContain("do not auto-retry");
   });

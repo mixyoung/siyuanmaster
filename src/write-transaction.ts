@@ -163,7 +163,7 @@ export function newTxnRecord(
  * valid code points use their UTF-8 form; unpaired UTF-16 surrogates become
  * U+FFFD (0xEF 0xBF 0xBD).
  */
-function encodeUtf8(input: string): Uint8Array {
+export function encodeUtf8(input: string): Uint8Array {
   const length = input.length;
   let byteLength = 0;
   for (let i = 0; i < length; i += 1) {
@@ -358,7 +358,11 @@ function bytesToHex(bytes: Uint8Array): string {
  * need no change.
  */
 export async function computeContentHash(content: string): Promise<string> {
-  return bytesToHex(sha256Bytes(encodeUtf8(content)));
+  return computeBytesHash(encodeUtf8(content));
+}
+
+export function computeBytesHash(bytes: Uint8Array): string {
+  return bytesToHex(sha256Bytes(bytes));
 }
 
 export interface DiffSummary {
