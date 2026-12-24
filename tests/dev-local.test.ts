@@ -581,7 +581,7 @@ describe("dev-local.ps1", () => {
       expect(Buffer.compare(distBytes, targetBytes), name).toBe(0);
     }
 
-    const backupsRoot = path.join(pluginsDir, ".siyuanmaster-dev-backups");
+    const backupsRoot = path.join(workspace, ".siyuanmaster-dev-backups");
     expect(existsSync(backupsRoot)).toBe(true);
     const backupRuns = readdirSync(backupsRoot);
     expect(backupRuns.length).toBeGreaterThanOrEqual(1);
@@ -620,7 +620,7 @@ describe("dev-local.ps1", () => {
     expect(result.status, combined).toBe(0);
     expect(combined).toMatch(/backup=none/i);
     expect(
-      existsSync(path.join(pluginsDir, ".siyuanmaster-dev-backups")),
+      existsSync(path.join(workspace, ".siyuanmaster-dev-backups")),
     ).toBe(false);
   });
 
@@ -750,7 +750,7 @@ describe("dev-local.ps1", () => {
     );
     expect(stagingLeft.length).toBeGreaterThanOrEqual(1);
 
-    const backupsRoot = path.join(pluginsDir, ".siyuanmaster-dev-backups");
+    const backupsRoot = path.join(workspace, ".siyuanmaster-dev-backups");
     expect(existsSync(backupsRoot)).toBe(true);
   });
 
@@ -795,7 +795,7 @@ describe("dev-local.ps1", () => {
     expect(targetIndex).not.toBe(oldMarker);
 
     // Backup retained (not restored)
-    const backupsRoot = path.join(pluginsDir, ".siyuanmaster-dev-backups");
+    const backupsRoot = path.join(workspace, ".siyuanmaster-dev-backups");
     expect(existsSync(backupsRoot)).toBe(true);
     const backupRuns = readdirSync(backupsRoot);
     expect(backupRuns.length).toBeGreaterThanOrEqual(1);
@@ -823,7 +823,7 @@ describe("dev-local.ps1", () => {
     expect(combined).not.toContain("test-token-quarantine-fail");
   });
 
-  it("successful quarantine nests failed plugin under .siyuanmaster-dev-backups (not directly in data/plugins)", { timeout: 30_000 }, async () => {
+  it("successful quarantine keeps failed plugin outside data/plugins", { timeout: 30_000 }, async () => {
     assertRepoDistComplete();
     const workspace = makeTempDir("siyuanmaster-dev-local-quarantine-ok-");
     const pluginsDir = path.join(workspace, "data", "plugins");
@@ -855,16 +855,15 @@ describe("dev-local.ps1", () => {
     expect(combined).toMatch(/TestFailAfterSwap/i);
 
     // CRITICAL: Failed plugin must NOT be a direct child of data/plugins.
-    // No .siyuanmaster-failed-* or .quarantine-* should exist at data/plugins level.
-    // This proves the failed plugin is nested somewhere else (under .siyuanmaster-dev-backups).
+    // No backup or quarantine directory should appear at data/plugins level.
     const directChildren = readdirSync(pluginsDir);
     const failedDirect = directChildren.filter((n) =>
-      n.startsWith(".siyuanmaster-failed-") || n.startsWith(".quarantine-"),
+      n.startsWith(".siyuanmaster-failed-") || n.startsWith(".quarantine-") || n === ".siyuanmaster-dev-backups",
     );
-    expect(failedDirect, "failed plugin must not be directly under data/plugins (must be nested under .siyuanmaster-dev-backups)").toEqual([]);
+    expect(failedDirect, "backup and failed plugin must stay outside data/plugins").toEqual([]);
 
     // Backup root should exist (proves we had a prior install and backup was attempted).
-    const backupsRoot = path.join(pluginsDir, ".siyuanmaster-dev-backups");
+    const backupsRoot = path.join(workspace, ".siyuanmaster-dev-backups");
     expect(existsSync(backupsRoot), "backup root should exist").toBe(true);
 
     const backupRuns = readdirSync(backupsRoot);
@@ -1098,7 +1097,7 @@ describe("dev-local.ps1", () => {
     );
     const outsideBefore = snapshotTree(outside);
 
-    const backupBaseLink = path.join(pluginsDir, ".siyuanmaster-dev-backups");
+    const backupBaseLink = path.join(workspace, ".siyuanmaster-dev-backups");
     const created = tryCreateDirReparsePoint(backupBaseLink, outside);
     if (!created) {
       console.warn(

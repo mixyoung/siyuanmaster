@@ -23,6 +23,7 @@ import "./index.css";
 
 // Dock type key follows technical id siyuanmaster.
 const DOCK_TYPE = "siyuanmaster-dock";
+const DOCK_ICON = "iconSiYuanMaster";
 const PRODUCT_DISPLAY_NAME = "思源大师";
 const PRODUCT_BRAND = "SiYuanMaster";
 
@@ -108,6 +109,9 @@ export default class SiYuanMasterPlugin extends Plugin {
   };
 
   onload(): void {
+    this.addIcons(
+      `<symbol id="${DOCK_ICON}" viewBox="24 24 112 112"><image href="/plugins/siyuanmaster/icon.png" width="160" height="160" /></symbol>`,
+    );
     this.registerDock();
     this.registerSettings();
     void this.bootstrap();
@@ -164,7 +168,7 @@ export default class SiYuanMasterPlugin extends Plugin {
       config: {
         position: "RightBottom",
         size: { width: 360, height: 0 },
-        icon: "iconLock",
+        icon: DOCK_ICON,
         title: PRODUCT_DISPLAY_NAME,
       },
       data: {},

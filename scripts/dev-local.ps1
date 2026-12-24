@@ -528,8 +528,8 @@ try {
     Assert-ExistingPathNotReparse -Path $pluginsDir -Label "data/plugins"
     Assert-ExistingPathNotReparse -Path $targetPath -Label "target ($PluginName)"
 
-    # Explicit backup base: <Workspace>/data/plugins/.siyuanmaster-dev-backups
-    $backupBase = Join-Path $pluginsDir ".siyuanmaster-dev-backups"
+    # Keep backups outside data/plugins so SiYuan does not list them as broken plugins.
+    $backupBase = Join-Path $workspaceAbs ".siyuanmaster-dev-backups"
     $backupRoot = Join-Path $backupBase "$stamp-$runGuid"
     $backupPluginPath = Join-Path $backupRoot $PluginName
     # If backupBase already exists as junction/symlink, fail closed at validate (WhatIf too).

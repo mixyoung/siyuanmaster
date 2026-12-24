@@ -206,6 +206,165 @@ async function fixture(clock: RuntimeClock = runtimeClock()) {
   };
 }
 
+describe("batch organization document tags", () => {
+  async function setup(kind: "move" | "rename" = "rename") {
+    const f = await fixture();
+    const { plugin, client, source, parent, handler } = f;
+    plugin.policy.tagging.mode = "always";
+    plugin.policy.tagging.fixedTags = ["AI整理"];
+    plugin.policy.tagging.operations.batchOrganize = true;
+    const attrs: Record<string, string> = { tags: "保留" };
+    client.getBlockAttrs = vi.fn(async () => ({ ...attrs }));
+    client.setBlockAttrs = vi.fn(async (_id, next) => { Object.assign(attrs, next); });
+    client.countDocumentTree = vi.fn(async () => 5);
+    client.renameDocument = vi.fn(async (_id, title) => {
+      source.content = title;
+      source.hpath = "/" + title;
+    });
+    client.moveDocument = vi.fn(async () => {
+      source.path = "/" + parent.id + "/" + source.id + ".sy";
+      source.hpath = parent.hpath + "/" + source.content;
+      source.box = parent.box;
+    });
+    await plugin.registerRenameTool();
+    await plugin.registerMoveTool();
+    const fn = handler(kind + "_note");
+    const args = kind === "move"
+      ? { documentId: DOCUMENT_ID, targetNotebookId: NOTEBOOK_ID, targetParentDocumentId: PARENT_ID }
+      : { documentId: DOCUMENT_ID, newTitle: "Renamed" };
+    const preview = (extra = {}) => fn({ ...args, ...extra });
+    const execute = (p: ToolResponse, extra = {}) => preview({ previewToken: p.result?.previewToken, ...extra });
+    return { ...f, attrs, preview, execute };
+  }
+
+  it.each(["rename", "move"] as const)("previews and verifies only the %s target, preserving old tags", async kind => {
+    const f = await setup(kind);
+    const old = "保留," + "长".repeat(60);
+    f.attrs.tags = old;
+    const choice = { tagging: { decision: "add", tags: ["保留", "#AI整理", "资料"] } };
+    const p = await f.preview(choice);
+    expect(p.result?.tagging).toMatchObject({ action: "apply", tags: ["AI整理", "资料"], scope: "document" });
+    expect(f.client.setBlockAttrs).not.toHaveBeenCalled();
+    const result = await f.execute(p, choice);
+    expect(result.result).toMatchObject({ verified: true, tagStatus: "applied", addedTags: ["AI整理", "资料"] });
+    expect(f.client.setBlockAttrs).toHaveBeenCalledTimes(1);
+    expect(f.client.setBlockAttrs).toHaveBeenCalledWith(DOCUMENT_ID, { tags: old + ",AI整理,资料" });
+    expect(f.audit().at(-1)?.tagCount).toBe(2);
+    expect((await f.execute(p, choice)).error?.code).toBe("preview_expired");
+  });
+
+  it.each(["duplicate", "disabled", "off", "skip", "legacy"] as const)("avoids unnecessary writes for %s", async mode => {
+    const f = await setup();
+    const policy = f.plugin.policy.tagging;
+    if (mode === "duplicate") f.attrs.tags = "保留,AI整理";
+    if (mode === "disabled") policy.operations.batchOrganize = false;
+    if (mode === "off") policy.mode = "off";
+    if (mode === "legacy") {
+      policy.mode = "once";
+      f.attrs["custom-agent-access-tagged"] = "true";
+    }
+    const choice = mode === "skip" ? { tagging: { decision: "skip" } } : {};
+    const r = await f.execute(await f.preview(choice), choice);
+    expect(r.result).toMatchObject({ verified: true, tagStatus: "skipped", addedTags: [] });
+    expect(f.client.setBlockAttrs).not.toHaveBeenCalled();
+  });
+
+  it("requires a choice before the write in ask mode and binds it to the preview", async () => {
+    const f = await setup("move");
+    f.plugin.policy.tagging.mode = "ask";
+    const p = await f.preview();
+    expect(p.result?.tagging).toMatchObject({ action: "confirm" });
+    expect((await f.execute(p)).error?.code).toBe("tag_decision_required");
+    const choice = { tagging: { decision: "add" } };
+    expect((await f.execute(await f.preview(choice), { tagging: { decision: "skip" } })).error?.code).toBe("state_changed");
+    expect(f.client.moveDocument).not.toHaveBeenCalled();
+    expect((await f.execute(await f.preview(choice), choice)).result?.tagStatus).toBe("applied");
+  });
+
+  it("checks update permission separately, with confirmation before consuming the token", async () => {
+    const f = await setup();
+    f.plugin.policy.operations.update = "deny";
+    expect((await f.preview()).error?.code).toBe("operation_denied");
+    f.plugin.policy.operations.update = "confirm";
+    const p = await f.preview();
+    expect(p.result?.requiresUserConfirmation).toBe(true);
+    expect((await f.execute(p)).error?.code).toBe("confirmation_required");
+    expect(f.client.renameDocument).not.toHaveBeenCalled();
+    expect((await f.execute(p, { confirmed: true })).result?.tagStatus).toBe("applied");
+  });
+
+  it("uses the batch switch independently and writes the once marker", async () => {
+    const f = await setup("move");
+    f.plugin.policy.tagging.operations.update = false;
+    f.plugin.policy.tagging.mode = "once";
+    expect((await f.execute(await f.preview())).result?.tagStatus).toBe("applied");
+    expect(f.attrs).toMatchObject({ "custom-siyuanmaster-tagged": "true", tags: "保留,AI整理" });
+  });
+
+  it.each(["attrs", "policy"])("stops for %s drift before renaming", async change => {
+    const f = await setup();
+    const p = await f.preview();
+    if (change === "attrs") f.attrs.tags = "并发添加";
+    else f.plugin.policy.tagging.fixedTags = ["另一个"];
+    expect((await f.execute(p)).error?.code).toBe("state_changed");
+    expect(f.client.renameDocument).not.toHaveBeenCalled();
+    expect(f.client.setBlockAttrs).not.toHaveBeenCalled();
+  });
+
+  it.each(["lost", "drift", "timeout"])("reports partial success for %s without replaying the operation", async failure => {
+    const f = await setup();
+    if (failure === "drift") {
+      f.client.renameDocument = vi.fn(async (_id, title) => {
+        f.source.content = title;
+        f.source.hpath = "/" + title;
+        f.attrs.tags = "并发添加";
+      });
+    } else {
+      f.client.setBlockAttrs = vi.fn(async () => {
+        if (failure === "timeout") throw new Error("timeout");
+        f.attrs.tags = "AI整理"; // missing previous tag
+      });
+    }
+    const result = await f.execute(await f.preview());
+    expect(result.ok).toBe(true);
+    expect(result.result).toMatchObject({ verified: true, tagStatus: "failed", addedTags: [] });
+    expect(f.client.renameDocument).toHaveBeenCalledTimes(1);
+    expect(f.client.setBlockAttrs).toHaveBeenCalledTimes(failure === "drift" ? 0 : 1);
+    expect(f.audit().at(-1)?.message).toContain("partial success");
+  });
+
+  it("does not touch attributes when a move cannot be verified", async () => {
+    const f = await setup("move");
+    f.client.moveDocument = vi.fn(async () => { throw new Error("unknown"); });
+    expect((await f.execute(await f.preview())).error?.code).toBe("outcome_unknown");
+    expect(f.client.setBlockAttrs).not.toHaveBeenCalled();
+  });
+
+  it("verifies a cross-notebook destination before applying tags, retrying only stale reads", async () => {
+    const f = await setup("move");
+    const destination = "20260101000002-nbok002";
+    f.plugin.policy.operations.moveAcrossNotebooks = "confirm";
+    f.plugin.policy.access.selectedNotebookIds.push(destination);
+    f.client.listNotebooks = vi.fn(async () => [
+      { id: NOTEBOOK_ID, name: "Source" }, { id: destination, name: "Target" },
+    ]);
+    f.parent.box = destination;
+    f.client.setBlockAttrs = vi.fn(async (_id, next) => {
+      expect(f.source.box).toBe(destination);
+      vi.mocked(f.client.getBlockAttrs).mockResolvedValueOnce({ ...f.attrs });
+      Object.assign(f.attrs, next);
+    });
+    const args = { targetNotebookId: destination };
+    const p = await f.preview(args);
+    expect((await f.execute(p, args)).error?.code).toBe("confirmation_required");
+    expect(f.client.setBlockAttrs).not.toHaveBeenCalled();
+    const result = await f.execute(p, { ...args, confirmed: true });
+    expect(result.result).toMatchObject({ notebookId: destination, tagStatus: "applied" });
+    expect(f.client.setBlockAttrs).toHaveBeenCalledTimes(1);
+    expect(f.client.moveDocument).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("strict parent creation and read-version binding", () => {
   it("checks native copy scope and version, with no path fallback after a transport failure", async () => {
     const {plugin,client,source,handler} = await fixture();

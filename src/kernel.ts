@@ -7,7 +7,7 @@ import { discoverNotes, indexedSearch, inspectNote } from "./combined-reads";
 import { blockOriginals, dailyInfo, exactId, localRows, ReadActionError } from "./native-reads";
 import { attachmentPayload, insertContent, movedParagraphMatches, NativeWriteError, uploadAttachment } from "./native-writes";
 import { database, databaseOperations } from "./controlled-database";
-import { digest, exposedStockTools, ExtensionFailure, object, only, type Extension } from "./extension-contract";
+import { digest, exposedStockTools, ExtensionFailure, object, only, waitReadback, type Extension } from "./extension-contract";
 import { query } from "./scoped-query";
 import { media, fileExport, UploadStore } from "./managed-media";
 import { docHistory, templates, workspace } from "./templates-versions";
@@ -105,8 +105,8 @@ import {
 } from "./scope-read";
 import {
   evaluateOperation,
-  mergeTags,
   normalizeTags,
+  parseTaggingRequest,
   planTags,
   type ControlledOperation,
   type TaggableOperation,
@@ -129,6 +129,7 @@ import {
   type BlockStructurePreview,
   type ExtensionPreview,
   type StructureSnapshot,
+  type StructureTagging,
 } from "./structure-safety";
 import type {
   AuditEntry,
@@ -243,7 +244,8 @@ function splitStoredTags(value: unknown): string[] {
   if (typeof value !== "string") {
     return [];
   }
-  return normalizeTags(value.split(/[,，\n]/));
+  // The length limit on new suggestions must not hide existing long tags.
+  return [...new Set(value.split(/[,，\n]/).map(t => t.trim().replace(/^#+|#+$/g, "")).filter(Boolean))];
 }
 
 function optionalString(value: unknown): string | undefined {
@@ -807,13 +809,13 @@ class SiYuanMasterKernelPlugin {
         Array.isArray(resultRecord.addedTags)
           ? (resultRecord.addedTags as unknown[]).length
           : undefined;
-      // Partial success must be visible in the audit log: the body write
-      // completed but tags failed — retrievable only via apply_tags.
+      // Keep the successful mutation distinct from a failed tag update.
       const partialTagFailure =
         resultRecord?.tagStatus === "failed"
           ? {
-              message:
-                "body write completed; tag update failed (partial success — retry tags via apply_tags)",
+              message: operation === "rename" || operation === "move"
+                ? "structure verified; tag update failed (partial success — inspect tags before apply_tags)"
+                : "body write completed; tag update failed (partial success — retry tags via apply_tags)",
             }
           : undefined;
       await this.audit.record(
@@ -913,15 +915,24 @@ class SiYuanMasterKernelPlugin {
     if (plan.action !== "apply") {
       return { addedTags: [], reason: plan.reason };
     }
-    const merged = mergeTags(state.tags, plan.tags);
+    await this.appendTagAttrs(documentId, state.attrs, plan.tags);
+    return { addedTags: plan.tags, reason: plan.reason };
+  }
+
+  private async appendTagAttrs(
+    documentId: string,
+    previous: Record<string, string>,
+    additions: string[],
+  ): Promise<void> {
+    // planTags already removed existing values. Preserve the original attribute
+    // verbatim, including imported tags longer than the suggestion limit.
     const attrs: Record<string, string> = {
-      tags: merged.join(","),
+      tags: [previous.tags, ...additions].filter(Boolean).join(","),
     };
     if (this.policy.tagging.mode === "once") {
       attrs[TAGGED_ONCE_ATTR] = "true";
     }
     await this.client.setBlockAttrs(documentId, attrs);
-    return { addedTags: plan.tags, reason: plan.reason };
   }
 
   /**
@@ -1084,6 +1095,7 @@ class SiYuanMasterKernelPlugin {
         safety: this.policy.safety,
         capabilities: {
           resolveDocument: "read-only path lookup; writes require exact IDs",
+          structureTagging: "move_note and rename_note use batchOrganize on the exact document only. Preview and execute with identical tagging. Verify tagStatus separately.",
           readNoteSegments: "outline + full-block windows with hard limits",
           editBlock:
             "exact block ID + expected content/hash + reference impact + Safe Write Transaction",
@@ -4425,6 +4437,87 @@ class SiYuanMasterKernelPlugin {
     );
   }
 
+  // Tag only the exact document named in the request. Descendants may have
+  // moved with a folder without having been reviewed individually.
+  private async planStructureTagging(documentId: string, input: unknown) {
+    const policy = clonePolicy(this.policy);
+    const request = parseTaggingRequest(input);
+    const initial = planTags(policy, "batchOrganize", request);
+    const state = initial.action === "skip" ? undefined : await this.tagState(documentId);
+    const plan = state
+      ? planTags(policy, "batchOrganize", request, state.tags, state.alreadyTagged)
+      : initial;
+    const updateDecision = plan.action === "apply" ? policy.operations.update : undefined;
+    if (updateDecision === "deny") {
+      throw new PolicyViolation("operation_denied",
+        "Tagging requires update permission. Preview with tagging.decision='skip' to change only the structure.");
+    }
+    const fingerprint = await digest({
+      documentId, policy, request, plan,
+      existing: state?.attrs.tags ?? "", once: state?.alreadyTagged,
+    });
+    if (JSON.stringify(policy) !== JSON.stringify(this.policy)) {
+      throw new PolicyViolation("state_changed", "Policy changed during tag planning. Request a new preview.");
+    }
+    return { tagging: { plan, updateDecision, fingerprint }, state };
+  }
+
+  private async checkStructureTagging(
+    preview: RenamePreview | MovePreview,
+    input: unknown,
+    confirmed: boolean,
+  ) {
+    const { tagging, state } = await this.planStructureTagging(preview.source.documentId, input);
+    if (tagging.fingerprint !== preview.tagging.fingerprint) {
+      throw new PolicyViolation("state_changed", "Tag choice, attributes or policy changed. Request a new preview.");
+    }
+    if (tagging.plan.action === "confirm") {
+      throw new PolicyViolation("tag_decision_required", tagging.plan.reason);
+    }
+    if (tagging.plan.action === "apply") this.ensureOperation("update", confirmed);
+    return state;
+  }
+
+  private async finishStructureTagging(
+    preview: RenamePreview | MovePreview,
+    document: BlockRecord,
+    input: unknown,
+    confirmed: boolean,
+  ) {
+    const { plan } = preview.tagging;
+    if (plan.action === "skip") {
+      return { tagStatus: "skipped", addedTags: [], reason: plan.reason };
+    }
+    try {
+      const current = await this.assertExactDocumentAllowed(preview.source.documentId);
+      if (!previewMatchesCurrent(snapshotDocument(document), current.document)) {
+        throw new Error("Document changed before tagging");
+      }
+      const state = await this.checkStructureTagging(preview, input, confirmed);
+      if (!state) throw new Error("Missing tag snapshot");
+      const once = this.policy.tagging.mode === "once";
+      await this.appendTagAttrs(document.id, state.attrs, plan.tags);
+      const expected = [...state.tags, ...plan.tags];
+      // The kernel can acknowledge a write before the new attributes are visible.
+      // Poll reads only. Never replay the attribute or structure mutation.
+      await waitReadback(
+        () => this.tagState(document.id),
+        after => expected.every(tag => after.tags.includes(tag)) && (!once || after.alreadyTagged),
+      );
+      return { tagStatus: "applied", addedTags: plan.tags, reason: plan.reason };
+    } catch (error) {
+      return {
+        tagStatus: "failed", addedTags: [],
+        reason: "Structure verified. Do not repeat the move or rename. Inspect the document tags before using apply_tags.",
+        tagError: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  private structureTagPreview({ plan, updateDecision }: StructureTagging) {
+    return { scope: "document", ...plan, updateDecision };
+  }
+
   private renamePreviewResult(
     preview: RenamePreview,
   ): Record<string, unknown> {
@@ -4439,16 +4532,19 @@ class SiYuanMasterKernelPlugin {
         subtreeDocumentCount: preview.subtreeDocumentCount,
       },
       policyDecision: this.policy.operations.rename,
+      tagging: this.structureTagPreview(preview.tagging),
       requiresUserConfirmation:
-        this.policy.operations.rename === "confirm",
-      nextStep:
-        "If approved, call rename_note again with the same documentId and newTitle, this previewToken, and confirmed=true when the policy decision is confirm.",
+        this.policy.operations.rename === "confirm" || preview.tagging.updateDecision === "confirm",
+      nextStep: preview.tagging.plan.action === "confirm"
+        ? "Request a new preview with tagging.decision='add' or 'skip'."
+        : "If approved, call rename_note with unchanged arguments, this previewToken, and confirmed=true when required.",
     };
   }
 
   private async prepareRename(
     documentIdValue: unknown,
     newTitleValue: unknown,
+    tagging: unknown,
   ): Promise<RenamePreview> {
     this.ensureOperationCanPreview("rename");
     const context = await this.assertExactDocumentAllowed(
@@ -4472,6 +4568,7 @@ class SiYuanMasterKernelPlugin {
     );
     return this.saveStructurePreview<RenamePreview>({
       kind: "rename",
+      tagging: (await this.planStructureTagging(context.document.id, tagging)).tagging,
       source: snapshotDocument(context.document),
       newTitle,
       targetHPath,
@@ -4504,6 +4601,7 @@ class SiYuanMasterKernelPlugin {
       );
     }
 
+    if (pending.tagging.updateDecision) this.ensureOperation("update", confirmed);
     const preview = this.consumeStructurePreview<RenamePreview>(
       input.previewToken,
       "rename",
@@ -4521,6 +4619,7 @@ class SiYuanMasterKernelPlugin {
       context.document.id,
     );
 
+    await this.checkStructureTagging(preview, input.tagging, confirmed);
     await this.runBodyWrite(
       () => this.client.renameDocument(context.document.id, newTitle),
       `rename_note (documentId=${context.document.id})`,
@@ -4541,6 +4640,7 @@ class SiYuanMasterKernelPlugin {
       previousHPath: preview.source.hPath,
       hPath: after.hpath,
       verified: true,
+      ...await this.finishStructureTagging(preview, after, input.tagging, confirmed),
     };
   }
 
@@ -4549,7 +4649,7 @@ class SiYuanMasterKernelPlugin {
       "rename_note",
       genericToolConfig(
         "Safely Rename an Allowed Note",
-        "Renames an allowed document through a two-step preview token. The preview checks policy, current state, subtree size, and target-name conflicts. Execution revalidates the snapshot and verifies the final title.",
+        "Renames an allowed document through a two-step preview token. Checks policy, state, subtree size, and conflicts. Keep tagging unchanged. Check tagStatus separately after title verification.",
         {
           type: "object",
           properties: {
@@ -4562,6 +4662,7 @@ class SiYuanMasterKernelPlugin {
               type: "string",
               description: "Proposed document title, 1-256 characters.",
             },
+            tagging: taggingProperty(),
             previewToken: {
               type: "string",
               description:
@@ -4594,6 +4695,7 @@ class SiYuanMasterKernelPlugin {
               await this.prepareRename(
                 input.documentId,
                 input.newTitle,
+                input.tagging,
               ),
             );
           },
@@ -4621,14 +4723,16 @@ class SiYuanMasterKernelPlugin {
         crossNotebook: preview.crossNotebook,
       },
       subtreeDocumentCount: preview.subtreeDocumentCount,
+      tagging: this.structureTagPreview(preview.tagging),
       policyDecisions: {
         move: moveDecision,
         moveAcrossNotebooks: crossDecision,
       },
       requiresUserConfirmation:
-        moveDecision === "confirm" || crossDecision === "confirm",
-      nextStep:
-        "If approved, call move_note again with the same source and destination, this previewToken, and confirmed=true when either active decision is confirm.",
+        moveDecision === "confirm" || crossDecision === "confirm" || preview.tagging.updateDecision === "confirm",
+      nextStep: preview.tagging.plan.action === "confirm"
+        ? "Request a new preview with tagging.decision='add' or 'skip'."
+        : "If approved, call move_note with unchanged arguments, this previewToken, and confirmed=true when required.",
     };
   }
 
@@ -4702,6 +4806,7 @@ class SiYuanMasterKernelPlugin {
 
     return this.saveStructurePreview<MovePreview>({
       kind: "move",
+      tagging: (await this.planStructureTagging(sourceContext.document.id, input.tagging)).tagging,
       source: snapshotDocument(sourceContext.document),
       targetNotebookId: targetNotebook.id,
       targetParent: targetParent
@@ -4749,6 +4854,7 @@ class SiYuanMasterKernelPlugin {
       );
     }
 
+    if (pending.tagging.updateDecision) this.ensureOperation("update", confirmed);
     const preview = this.consumeStructurePreview<MovePreview>(
       input.previewToken,
       "move",
@@ -4809,6 +4915,7 @@ class SiYuanMasterKernelPlugin {
 
     const targetId =
       currentTargetParent?.document.id ?? preview.targetNotebookId;
+    await this.checkStructureTagging(preview, input.tagging, confirmed);
     await this.runBodyWrite(
       () => this.client.moveDocument(sourceContext.document.id, targetId),
       `move_note (documentId=${sourceContext.document.id})`,
@@ -4838,6 +4945,7 @@ class SiYuanMasterKernelPlugin {
       crossNotebook: preview.crossNotebook,
       subtreeDocumentCount: preview.subtreeDocumentCount,
       verified: true,
+      ...await this.finishStructureTagging(preview, after, input.tagging, confirmed),
     };
   }
 
@@ -4846,7 +4954,7 @@ class SiYuanMasterKernelPlugin {
       "move_note",
       genericToolConfig(
         "Safely Move an Allowed Note Tree",
-        "Moves one document and its descendants through a two-step preview token. Source and destination notebooks must both be allowed. Cross-notebook moves have a separate policy and are denied by default.",
+        "Moves one document and its descendants through a two-step preview token. Both notebooks must be allowed. Cross-notebook moves are denied by default. Keep tagging unchanged. Check tagStatus for the named document only.",
         {
           type: "object",
           properties: {
@@ -4865,6 +4973,7 @@ class SiYuanMasterKernelPlugin {
               description:
                 "Optional exact destination parent document ID. Omit to move to the notebook root.",
             },
+            tagging: taggingProperty(),
             previewToken: {
               type: "string",
               description:

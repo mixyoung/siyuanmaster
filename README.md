@@ -6,7 +6,7 @@ SiYuanMaster is a native SiYuan plugin that lets trusted local AI assistants rea
 |---|---|
 | **Brand** | SiYuanMaster / 思源大师 |
 | **Package** | `siyuanmaster` |
-| **Version** | `0.8.0` |
+| **Version** | `0.8.1` |
 | **Technical plugin ID** | `siyuanmaster` |
 | **MCP namespace** | `plugin__siyuanmaster__*` |
 | **Repository** | https://github.com/mixyoung/siyuanmaster |
@@ -139,6 +139,8 @@ Existing read tools gained the pagination contract: `read_note` pages the full e
 
 Structural tools `rename_note` / `move_note` use a two-step, one-time `previewToken`. Cross-notebook moves are a separate permission and are denied by default.
 
+With batch organization tagging enabled, these tools preview tag additions for the named document only. Descendants keep their own tags. Use identical tagging arguments in both steps and respect the update permission. Check `tagStatus` separately from structural verification. If tagging fails, read the attributes again before using `apply_tags` for any missing tags. Never repeat a move or rename to repair tags.
+
 ## Safety and tagging
 
 | Rule | Behavior |
@@ -265,7 +267,7 @@ pnpm dev:local -- -Workspace "D:\path\to\siyuan-workspace" -SkipBuild -SkipReloa
 
 - Requires a complete `dist/` (`index.js`, `index.css`, `kernel.js`, `plugin.json`, READMEs, icons, `i18n/`, `agent-skill/`); recursively refuses reparse points under `dist/` and staging.
 - Stages under `data/plugins/.siyuanmaster-staging-<guid>/`, then **Move-Item** swaps into the install target (never overwrite-copy onto an existing target; never recursive-delete plugin/backup dirs).
-- Prior install is moved to `data/plugins/.siyuanmaster-dev-backups/<timestamp-guid>/siyuanmaster` only when its `plugin.json` `name` is exactly `siyuanmaster` (ordinary same-named dirs are refused). No empty backup root on fresh install.
+- Prior install is moved to `.siyuanmaster-dev-backups/<timestamp-guid>/siyuanmaster` at the workspace root, outside `data/plugins`, only when its `plugin.json` `name` is exactly `siyuanmaster` (ordinary same-named dirs are refused). No empty backup root on fresh install.
 - Token is read from `<Workspace>/conf/conf.json` → `api.token` into the process env only (never printed or written). Restored in `finally`.
 - Before disable/swap, default reload path calls `POST /api/system/getWorkspaceInfo {}` on the same origin+token and requires `data.workspaceDir` to match `-Workspace` (Windows: case-insensitive after normalization). Mismatch fails closed with no directory moves.
 - Reload uses `POST /api/petal/setPetalEnabled` with `app=siyuanmaster-dev-local-<guid>`. Here `app` is only the SiYuan **excludeApp** value for that call — it is **not** a login or caller identity. Because it does not match a real frontend app id, official `PushReloadPlugin` still broadcasts to real frontends.

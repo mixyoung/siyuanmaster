@@ -192,6 +192,8 @@ Use this workflow when the user wants a webpage to remain visually available aft
 - Treat `state_changed`, expired previews, unknown outcomes and readback mismatches as stop conditions. Never retry an uncertain write automatically. Sort changes only the selected notebook's explicit sort value; visible relative ordering depends on other notebooks and the app's current display settings.
 
 - Use only `rename_note` and `move_note`; never use native file-tree tools.
+- When `get_policy.capabilities.structureTagging` is present, inspect the preview's `tagging` plan for the named document. If a tag choice is required, preview again with the chosen `tagging.decision`. Keep the same tagging request during execution and respect the update permission for tags.
+- Verify both the structural result and `tagStatus`. For a failed tag update, re-read the exact document before any authorized `apply_tags` repair. Never repeat the move or rename to repair tags. Descendants do not inherit a tag from a parent move.
 - First call without `previewToken`. This is a non-mutating preview.
 - Show the source, destination, affected subtree count, and conflict result to the user.
 - If any returned policy decision is `confirm`, obtain explicit approval for that exact preview.

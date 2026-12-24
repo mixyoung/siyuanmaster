@@ -1,4 +1,6 @@
 import type { BlockRecord } from "./kernel-api";
+import type { TagPlan } from "./policy-engine";
+import type { OperationDecision } from "./types";
 
 export const STRUCTURE_PREVIEW_TTL_MS = 10 * 60 * 1000;
 
@@ -11,8 +13,15 @@ export interface StructureSnapshot {
   updated: string;
 }
 
+export interface StructureTagging {
+  plan: TagPlan;
+  updateDecision?: OperationDecision;
+  fingerprint: string;
+}
+
 export interface RenamePreview {
   kind: "rename";
+  tagging: StructureTagging;
   token: string;
   expiresAt: number;
   source: StructureSnapshot;
@@ -23,6 +32,7 @@ export interface RenamePreview {
 
 export interface MovePreview {
   kind: "move";
+  tagging: StructureTagging;
   token: string;
   expiresAt: number;
   source: StructureSnapshot;

@@ -6,7 +6,7 @@
 |---|---|
 | **品牌** | 思源大师 / SiYuanMaster |
 | **包名** | `siyuanmaster` |
-| **版本** | `0.8.0` |
+| **版本** | `0.8.1` |
 | **技术插件 ID** | `siyuanmaster` |
 | **MCP 命名空间** | `plugin__siyuanmaster__*` |
 | **仓库** | https://github.com/mixyoung/siyuanmaster |
@@ -145,6 +145,8 @@
 
 结构类工具 `rename_note` / `move_note` 使用两阶段、一次性 `previewToken`。跨笔记本移动为独立权限，默认拒绝。
 
+开启「标签策略 → 批量整理」后，移动或改名会按当前策略给指定文档追加标签。随父文档一起移动的子文档不会自动加标签。预览会列出计划追加的标签和更新权限。选择「每次询问」时，请先指定添加或跳过，再用相同参数预览和执行。执行结果中的 `verified` 表示位置或标题已核实，`tagStatus` 单独说明标签已写入、已跳过或写入失败。标签失败时，先回读属性，缺少的标签可用 `apply_tags` 补齐。不要重复移动或改名。
+
 ## 安全与标签行为
 
 | 规则 | 行为 |
@@ -270,7 +272,7 @@ pnpm dev:local -- -Workspace "D:\path\to\siyuan-workspace" -SkipBuild -SkipReloa
 
 - 要求完整 `dist/`（`index.js`、`index.css`、`kernel.js`、`plugin.json`、README、图标、`i18n/`、`agent-skill/`）；对 `dist/` 与 staging 递归拒绝 reparse point。
 - 先落到 `data/plugins/.siyuanmaster-staging-<guid>/`，再用 **Move-Item** 交换进正式目标（禁止覆盖式 Copy-Item 到已存在目标；禁止递归删除插件/备份目录）。
-- 旧安装移到 `data/plugins/.siyuanmaster-dev-backups/<timestamp-guid>/siyuanmaster`，且仅当其 `plugin.json` 的 `name` 恰好为 `siyuanmaster`（拒绝把普通同名目录当备份）。无旧安装时不创建空 backup 根目录。
+- 旧安装移到工作空间根目录下的 `.siyuanmaster-dev-backups/<timestamp-guid>/siyuanmaster`，避开 `data/plugins` 的插件扫描；且仅当其 `plugin.json` 的 `name` 恰好为 `siyuanmaster`（拒绝把普通同名目录当备份）。无旧安装时不创建空 backup 根目录。
 - Token 仅从 `<工作空间>/conf/conf.json` 的 `api.token` 读入当前进程环境变量（不打印、不写文件）；`finally` 中恢复调用方原值。
 - 默认 reload 路径在 disable/swap **之前**，用同一 origin+token 调用 `POST /api/system/getWorkspaceInfo {}`，要求 `data.workspaceDir` 与 `-Workspace` 一致（Windows 规范化后大小写不敏感）。不一致则固定失败且不做目录移动。
 - 重载调用 `POST /api/petal/setPetalEnabled`，`app=siyuanmaster-dev-local-<guid>`。此处 `app` **只**是该次调用的 **excludeApp** 值，**不是**登录/调用方身份；因与真实前端 app id 不匹配，官方 `PushReloadPlugin` 仍会广播到真实前端。
