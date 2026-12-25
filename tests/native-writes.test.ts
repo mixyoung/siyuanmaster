@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type * as kernel from "siyuan/kernel";
 import { KernelApiClient, type BlockRecord } from "../src/kernel-api";
-import { attachmentPayload, movedParagraphMatches, uploadAttachment } from "../src/native-writes";
+import { attachmentName, attachmentPayload, movedParagraphMatches, uploadAttachment } from "../src/native-writes";
 
 const id = "20261220000000-doc0001";
 const doc = {id} as BlockRecord;
@@ -13,6 +13,38 @@ const attachment = {
 };
 
 describe("scoped byte upload", () => {
+  it("accepts Unicode letters and numbers, counting code points rather than UTF-16 units", () => {
+    for (const name of ["PL.txt", "附件-１２_三 Ⅳ.md", "A_é-Ω９.JPG", "𠮷".repeat(96) + ".png"]) {
+      expect(attachmentName(name)).toBe(name);
+    }
+    for (const name of ["𠮷".repeat(97) + ".png", "图🖼.png", ".txt", "a.md\n", "a.b.txt", "a%2Fb.txt"]) {
+      expect(() => attachmentName(name)).toThrow();
+    }
+  });
+
+  it("rejects malformed upload receipts before readback and never retries the POST", async () => {
+    for (const path of ["assets/x/y.txt", "assets/../x.txt", "assets/x%2fy.txt", "assets/x.txt?abc",
+        "assets/x.html", "assets/" + "x".repeat(121) + ".txt", "ASSETS/file.txt"]) {
+      const fetch = vi.fn().mockResolvedValue({
+        ok:true, json: async () => ({code:0,data:{succMap:{[attachment.fileName]:path}}}),
+      });
+      await expect(uploadAttachment({client:{fetch}} as unknown as kernel.ISiyuan, doc, attachmentPayload(attachment)))
+        .rejects.toMatchObject({code:"outcome_unknown", message:expect.stringContaining("receipt path")});
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("distinguishes a missing mapping from a read failure after a successful upload", async () => {
+    for (const [mapping,stage] of [[{}, "missing file mapping"], [{[attachment.fileName]:"assets/PL-" + id + ".txt"}, "readback"]] as const) {
+      const fetch = vi.fn().mockResolvedValueOnce({
+        ok:true, json:async()=>({code:0,data:{succMap:mapping}}),
+      }).mockRejectedValueOnce(new Error("private response"));
+      await expect(uploadAttachment({client:{fetch}} as unknown as kernel.ISiyuan,doc,attachmentPayload(attachment)))
+        .rejects.toMatchObject({code:"outcome_unknown",message:expect.stringContaining(stage)});
+      expect(fetch.mock.calls.filter(([,options])=>options.method==="POST")).toHaveLength(1);
+    }
+  });
+
   it("rejects paths, active HTML, oversized or malformed payloads and mismatched hashes", () => {
     for (const patch of [
       {fileName:"../file.txt"},{fileName:"report.html"},{fileName:"C:\\file.txt"},{fileName:"content\nheader.txt"},

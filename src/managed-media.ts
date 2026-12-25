@@ -1,8 +1,9 @@
-import { attachmentName, attachmentPayload, uploadAttachment } from "./native-writes";
+import { attachmentName, attachmentPayload, NativeWriteError, uploadAttachment } from "./native-writes";
 import { computeBytesHash } from "./write-transaction";
 import { changed, exactId, requireInput } from "./native-reads";
 import {
   deny,
+  ExtensionFailure,
   integer,
   list,
   native,
@@ -160,11 +161,19 @@ export class UploadStore {
       impact: { ...impact, fileName: active.name },
       run: async () => {
         if (this.active.get(id) !== active || active.length !== n || !this.active.delete(id)) changed();
-        return uploadAttachment(ctx.api, doc, {
-          name: attachmentName(active.name),
-          bytes: body,
-          sha256: active.hash,
-        });
+        try {
+          return await uploadAttachment(ctx.api, doc, {
+            name: attachmentName(active.name),
+            bytes: body,
+            sha256: active.hash,
+          });
+        } catch (error) {
+          if (error instanceof NativeWriteError &&
+              (error.code === "outcome_unknown" || error.code === "verification_failed")) {
+            throw new ExtensionFailure(error.code, error.message);
+          }
+          throw error;
+        }
       },
     };
   }

@@ -1,6 +1,7 @@
 import type * as kernel from "siyuan/kernel";
 import type { BlockRecord, KernelApiClient } from "./kernel-api";
 import { assertSiyuanId } from "./kernel-api";
+import { letterNumberEdges } from "./generated/attachment-ranges";
 import { normalizeEditBlockReadback } from "./edit-block";
 import { computeBytesHash, encodeUtf8 } from "./write-transaction";
 
@@ -21,11 +22,32 @@ function mismatch(operation: string): never {
   throw new NativeWriteError("verification_failed", `${operation} accepted but readback differs. Do not auto-retry`);
 }
 
-// Kernel JS has no dependency on browser FormData, Buffer, atob or a local
-// filesystem. Only the bytes provided in this call can be uploaded.
+// SiYuan's Goja misreads Unicode property escapes inside regex classes.
+// An odd number of boundaries at or below cp means it lies inside a range.
+function letterOrNumber(cp: number): boolean {
+  let lo = 0, hi = letterNumberEdges.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (letterNumberEdges[mid] <= cp) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo % 2 === 1;
+}
+
+function validFileName(name: string, maxStem: number): boolean {
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0 || dot > 2 * maxStem ||
+      !/^(?:pdf|txt|md|png|jpe?g|gif|webp|docx|xlsx|csv)$/i.test(name.slice(dot + 1))) return false;
+  let count = 0;
+  for (const char of name.slice(0, dot)) {
+    if (++count > maxStem) return false;
+    if (char !== " " && char !== "-" && char !== "_" && !letterOrNumber(char.codePointAt(0)!)) return false;
+  }
+  return true;
+}
+
 export function attachmentName(name:unknown):string {
-  if (typeof name !== "string" ||
-      !/^[\p{L}\p{N}_ -]{1,96}\.(?:pdf|txt|md|png|jpe?g|gif|webp|docx|xlsx|csv)$/iu.test(name)) {
+  if (typeof name !== "string" || !validFileName(name, 96)) {
     invalid("Use a simple attachment name with a supported extension; paths are not accepted");
   }
   return name;
@@ -67,20 +89,28 @@ export async function uploadAttachment(
   bytes.set(header);
   bytes.set(file.bytes,header.length);
   bytes.set(tail,header.length + file.bytes.length);
-  let path: unknown;
+  let response;
   try {
-    const response = await api.client.fetch("/api/asset/upload",{
+    response = await api.client.fetch("/api/asset/upload",{
       method:"POST", headers:{"Content-Type":`multipart/form-data; boundary=${boundary}`}, body:bytes.buffer,
     });
-    const result = await response.json();
-    if (response.ok && result.code === 0) path = result.data?.succMap?.[file.name];
-  } catch { uncertain("Attachment upload"); }
-  if (typeof path !== "string" || !/^assets\/[\p{L}\p{N}_ -]{1,120}\.[a-z0-9]+$/iu.test(path)) uncertain("Attachment upload");
+  } catch { uncertain("Attachment upload transport"); }
+  if (!response.ok) uncertain("Attachment upload HTTP response");
+  let result;
+  try {
+    result = await response.json();
+  } catch { uncertain("Attachment upload response decoding"); }
+  if (result?.code !== 0) uncertain("Attachment upload kernel response");
+  const path: unknown = result.data?.succMap?.[file.name];
+  if (typeof path !== "string") uncertain("Attachment upload missing file mapping");
+  if (!path.startsWith("assets/") || !validFileName(path.slice(7), 120)) {
+    uncertain("Attachment upload receipt path validation");
+  }
   let observed: Uint8Array;
   try {
-    const result = await api.client.fetch(`/assets/${encodeURIComponent(path.slice(7))}`,{method:"GET"});
-    if (!result.ok) uncertain("Attachment readback");
-    observed = new Uint8Array(await result.arrayBuffer());
+    const readback = await api.client.fetch(`/assets/${encodeURIComponent(path.slice(7))}`,{method:"GET"});
+    if (!readback.ok) uncertain("Attachment readback");
+    observed = new Uint8Array(await readback.arrayBuffer());
   } catch { uncertain("Attachment readback"); }
   if (observed.length !== file.bytes.length || computeBytesHash(observed) !== file.sha256) mismatch("Attachment");
   return { assetPath:path, byteLength:observed.length, sha256:file.sha256, verified:true, linkInserted:false };

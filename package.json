@@ -8,6 +8,7 @@
     "check:catalog": "node scripts/check-capabilities.mjs && node scripts/check-wiki-templates.mjs && node scripts/generate-official.mjs --check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir tests",
+    "test:goja": "go -C tests/goja test -count=1 .",
     "smoke:mcp": "node scripts/mcp-smoke.mjs",
     "verify:official": "node scripts/verify-official.mjs",
     "smoke:mcp:write": "node scripts/mcp-write-smoke.mjs",

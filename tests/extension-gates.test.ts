@@ -265,6 +265,21 @@ describe("extension dispatch and previews", () => {
     expect(JSON.stringify([audit, stage, preview])).not.toContain(p.base64);
   });
 
+  it("retains the failure stage when finishing a chunked upload", async () => {
+    const { invoke, fetch } = await fixture();
+    const uploadId = "test_parts_0123", fileName = "材料-01.txt", body = "a short test";
+    const apply = async (params: Args) => {
+      const preview = await invoke(true, "attachment", params);
+      return invoke(true, "attachment", params, { previewToken: preview.result.previewToken, confirmed: true });
+    };
+    await apply({ operation: "part", uploadId, fileName, offset: 0, base64: Buffer.from(body).toString("base64"),
+      expectedFileHash: hash(body), sha256: hash(body) });
+    fetch.mockResolvedValueOnce({ok:true,json:async()=>({code:0,data:{succMap:{[fileName]:"../invalid"}}})});
+    const result = await apply({operation:"finish",uploadId});
+    expect(result.error).toMatchObject({code:"outcome_unknown",message:expect.stringContaining("receipt path")});
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("blocks cross-document history and unreferenced asset paths before content access", async () => {
     const { invoke, post, fetch } = await fixture();
     post.mockResolvedValue({ items: [{ id: other, notebook: hidden, path: "SECRET" }] });
