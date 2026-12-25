@@ -1,6 +1,6 @@
 # 思源大师领域工具与操作授权
 
-0.8.1 提供 35 个基础入口、31 个领域工具和一个操作指南，共 67 个。插件技术 ID 为 `siyuanmaster`，领域能力修订号为 `2026-12-21.1`。升级后请刷新客户端工具清单，核对 `get_policy.product.version` 和 `get_policy.capabilities.officialDomains`。
+0.8.2 提供 35 个基础入口、31 个领域工具和一个操作指南，共 67 个。插件技术 ID 为 `siyuanmaster`，领域能力修订号为 `2026-12-21.1`。升级后请刷新客户端工具清单，核对 `get_policy.product.version` 和 `get_policy.capabilities.officialDomains`。
 
 ## 先识别可用能力
 

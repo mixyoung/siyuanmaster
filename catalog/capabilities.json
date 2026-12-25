@@ -7,7 +7,7 @@
       "default": "SiYuanMaster",
       "zh-CN": "思源大师"
     },
-    "version": "0.8.1",
+    "version": "0.8.2",
     "minAppVersion": "3.8.1"
   },
   "namespaces": {
@@ -333,6 +333,6 @@
   "compatibility": {
     "originalToolCount": 16,
     "technicalIdPolicy": "siyuanmaster-with-storage-migration",
-    "note": "0.8.1 registers 35 base capabilities, 31 versioned domain tools and an operation guide through siyuan.agent.registerCapability. Runtime names include a stable hash suffix. All authorized notes form the knowledge base. Scope completion requires page acknowledgement, full-export hash verification and persisted coverage. Legacy v1 coverage requires renewed delivery confirmation. Existing policies and legacy petal storage are preserved; unreadable data is never treated as confirmed absence."
+    "note": "0.8.2 registers 35 base capabilities, 31 versioned domain tools and an operation guide through siyuan.agent.registerCapability. Runtime names include a stable hash suffix. All authorized notes form the knowledge base. Scope completion requires page acknowledgement, full-export hash verification and persisted coverage. Legacy v1 coverage requires renewed delivery confirmation. Existing policies and legacy petal storage are preserved; unreadable data is never treated as confirmed absence."
   }
 }
