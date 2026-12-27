@@ -1,8 +1,8 @@
 {
   "name": "siyuanmaster",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
-  "description": "SiYuanMaster — policy-aware SiYuan access boundary and safe write tools for trusted local agents.",
+  "description": "Search, organize and edit selected SiYuan notebooks with a trusted AI assistant over MCP.",
   "scripts": {
     "generate": "node scripts/generate-capabilities.mjs && node scripts/generate-wiki-templates.mjs && node scripts/generate-official.mjs",
     "check:catalog": "node scripts/check-capabilities.mjs && node scripts/check-wiki-templates.mjs && node scripts/generate-official.mjs --check",

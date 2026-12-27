@@ -44,11 +44,14 @@ await build({
 for (const name of [
   "LICENSE",
   "plugin.json",
-  "README.md",
-  "README.zh-CN.md",
   ...PACKAGE_IMAGES,
 ]) {
   await copyFile(path.join(rootDir, name), path.join(distDir, name));
+}
+
+// SiYuan reads the filenames declared in plugin.json from the package root.
+for (const suffix of [".md", ".zh-CN.md"]) {
+  await copyFile(path.join(rootDir, "BAZAAR" + suffix), path.join(distDir, "README" + suffix));
 }
 
 await cp(path.join(rootDir, "src/i18n"), path.join(distDir, "i18n"), {

@@ -2,7 +2,7 @@
   "name": "siyuanmaster",
   "author": "mixyoung",
   "url": "https://github.com/mixyoung/siyuanmaster",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "minAppVersion": "3.8.1",
   "kernels": [
     "all"
@@ -20,8 +20,8 @@
     "zh-CN": "思源大师"
   },
   "description": {
-    "default": "SiYuanMaster: policy-aware note access and safe write tools for trusted local agents.",
-    "zh-CN": "思源大师：为可信本机 Agent 提供笔记本范围控制、安全写入与受控 MCP 工具。"
+    "default": "Let a trusted AI assistant search and edit selected SiYuan notebooks via MCP. Preview moves and renames before approving them.",
+    "zh-CN": "选好笔记本，让 AI 助手通过 MCP 查原文、整理标签、修改段落。移动和改名先预览，确认后再执行。"
   },
   "readme": {
     "default": "README.md",
@@ -34,6 +34,10 @@
     "SiYuanMaster",
     "思源大师",
     "访问控制",
-    "标签"
+    "标签",
+    "Codex",
+    "笔记整理",
+    "全文检索",
+    "笔记本权限"
   ]
 }
